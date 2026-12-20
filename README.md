@@ -28,6 +28,8 @@ pi install git:github.com/deepclause/deepclause-rules
 
 Or add `--local` to install only for a project. Git installs include the built runtime, so you do not need TypeScript or pnpm merely to use the extension. Runtime dependencies are installed by pi. Review the source before installing; packages are executable code.
 
+Verified in a fresh, isolated pi 1.10.0 profile: GitHub checkout, default npm production dependency installation, both Rules commands and the bundled authoring skill. No development dependency tree was reused; dependency install scripts were disabled for this check. This is installation/resource-loading evidence, not real-human consent or credentialed model/enforcement qualification.
+
 Open pi **1.10.0** in a trusted Git worktree (a first commit is not required), then:
 
 ```text
