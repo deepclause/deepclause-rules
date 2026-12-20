@@ -50,6 +50,16 @@ test('empty TAP, cancellation, output truncation and changing inputs stay unknow
   } finally { f.close(); }
 });
 
+test('a successful spec-reporter process cannot satisfy a reviewed Node TAP contract', async () => {
+  const f = fixture({ tap: true, reporter: 'spec' });
+  try {
+    await f.start();
+    const result = await runCheck(f.root, f.taskId, f.policy, f.check);
+    assert.equal(result.exitCode, 0); assert.equal(result.status, 'unknown');
+    assert.equal(result.testCount, undefined);
+  } finally { f.close(); }
+});
+
 test('dirty baseline preserved, indirect protected changes and restore distinguish historical claims', async () => {
   const f = fixture(); try {
     f.write('src/generated/schema.ts', 'pre-existing user edit'); await f.start();

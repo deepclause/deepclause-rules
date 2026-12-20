@@ -20,7 +20,7 @@ export function fixture(options = {}) {
   git('add', '.'); git('commit', '-qm', 'baseline');
   const source = (line) => ({ path: 'AGENTS.md', line, endLine: line, digest: digest(readFileSync(join(root, 'AGENTS.md'))), text: readFileSync(join(root, 'AGENTS.md'), 'utf8').split('\n')[line - 1], heading: '', loadedBy: [] });
   const base = (id, line, paths, mode = 'guard') => ({ id, sources: [source(line)], paths, mode, hosts: ['codex', 'claude', 'pi'], ci: true });
-  const rawCheck = { id: 'auth', executable: process.execPath, args: options.tap ? ['--test', 'auth.test.mjs'] : ['check.mjs'], cwd: '.', timeoutMs: 3000, success: options.tap ? 'node_tap' : 'exit_code', volatile: [] };
+  const rawCheck = { id: 'auth', executable: process.execPath, args: options.tap ? ['--test', '--test-reporter=' + (options.reporter ?? 'tap'), 'auth.test.mjs'] : ['check.mjs'], cwd: '.', timeoutMs: 3000, success: options.tap ? 'node_tap' : 'exit_code', volatile: [] };
   const check = { ...rawCheck, definition: definitionDigest(root, rawCheck) };
   const policy = sealPolicy({ schema: 1, compiler: 'templates.v1', reviewer: 'fixture', reviewedAt: new Date().toISOString(), rules: [
     { ...base('auth-tests', 1, ['src/auth/**'], 'assist'), template: 'check_after_change.v1', checkId: 'auth' },
