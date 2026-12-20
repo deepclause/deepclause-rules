@@ -1,0 +1,5 @@
+% Guard asks a real user once for the exact recognized dependency operation.
+agent_main(_) :-
+    ( rules_phase("before"), rules_kind("dependency")
+    -> rules_ask("Add this dependency? Explain its purpose and alternatives first")
+    ; rules_allow("No dependency permission needed") ).

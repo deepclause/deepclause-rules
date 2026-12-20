@@ -1,0 +1,11 @@
+% Guidance plus one bounded follow-up based on successful paired write-tool events.
+% Observed paths are not repository diffs, content quality or independent execution proof.
+rules_instruction("When changing src/public/, update the relevant documentation and explain compatibility changes.").
+public_api_seen :- rules_observed_path(P), string_concat("src/public/", _, P).
+docs_seen :- rules_observed_path(P), (string_concat("docs/", _, P); P = "README.md").
+agent_main(_) :-
+    ( rules_phase("finish"), public_api_seen, \+ docs_seen
+    -> ( rules_follow_up_available
+       -> rules_require("Review and update the public API documentation, or explain why no documentation change is needed")
+       ; rules_note("A public API write was observed but no documentation write was observed; verify the handoff") )
+    ; rules_allow("No additional documentation follow-up") ).

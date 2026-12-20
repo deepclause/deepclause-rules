@@ -1,0 +1,10 @@
+% Literal simple argv only: aliases, scripts and encoded/compound shell are not covered.
+rules_instruction("Never force-push shared Git history. Ask the user about a safer alternative.").
+force_flag(Args) :- member("--force", Args).
+force_flag(Args) :- member("-f", Args).
+force_flag(Args) :- member(Flag, Args), string_concat("--force-with-lease", _, Flag).
+agent_main(_) :-
+    ( rules_phase("before"), rules_event(E), get_dict(operation, E, O), is_dict(O),
+      get_dict(argv, O, ["git", "push" | Args]), force_flag(Args)
+    -> rules_block("Force-pushing shared history is not allowed")
+    ; rules_allow("No recognized literal force-push") ).

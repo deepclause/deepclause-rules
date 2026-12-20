@@ -1,0 +1,6 @@
+% Only recognized, normalized package operations. Unsupported shell syntax is not parsed here.
+agent_main(_) :-
+    ( rules_phase("before"), rules_event(E), get_dict(operation, E, O), is_dict(O),
+      get_dict(manager, O, Manager), Manager \= "pnpm"
+    -> rules_block("Use pnpm for this recognized package-management operation")
+    ; rules_allow("No conflicting recognized package manager") ).

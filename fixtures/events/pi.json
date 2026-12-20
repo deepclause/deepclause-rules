@@ -1,0 +1,7 @@
+{
+  "provenance": "host type/documentation-derived example, not a live capture",
+  "host": "pi",
+  "fixtureVersion": "1.10.0",
+  "event": { "type": "tool_call", "toolName": "write", "toolCallId": "fixture-call", "input": { "path": "src/generated/schema.ts", "content": "blocked fixture write" } },
+  "expected": { "block": true }
+}

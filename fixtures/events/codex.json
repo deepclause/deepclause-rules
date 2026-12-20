@@ -1,0 +1,15 @@
+{
+  "provenance": "documentation-derived example, not a live capture",
+  "host": "codex",
+  "fixtureVersion": "0.179.0",
+  "event": {
+    "hook_event_name": "PreToolUse",
+    "session_id": "fixture-session",
+    "turn_id": "fixture-turn",
+    "cwd": "$FIXTURE_ROOT",
+    "tool_name": "apply_patch",
+    "tool_use_id": "fixture-call",
+    "tool_input": { "command": "*** Begin Patch\n*** Update File: src/generated/schema.ts\n@@\n-a\n+b\n*** End Patch" }
+  },
+  "expected": { "hookSpecificOutput": { "hookEventName": "PreToolUse", "permissionDecision": "deny" } }
+}

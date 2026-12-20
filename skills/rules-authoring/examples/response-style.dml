@@ -1,0 +1,5 @@
+% Guidance: delivered to pi before its next turn, not a deterministic output filter.
+rules_instruction("Always answer in English unless the user explicitly requests another language.").
+rules_instruction("When handing off code changes, summarize the change, checks actually observed, and remaining limitations.").
+rules_instruction("Never claim that tests passed or that a human approved something without reliable supporting evidence.").
+agent_main(_) :- rules_allow("No additional action gate").

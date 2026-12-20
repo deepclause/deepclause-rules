@@ -1,0 +1,44 @@
+name: conformance
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22.23.2', '24']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+      - run: node scripts/scan-secrets.mjs --tree=HEAD
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: git diff --exit-code -- dist
+      - run: pnpm check:release
+      - run: pnpm smoke
+      - run: pnpm benchmark
+      - run: pnpm benchmark:program
+      - run: pnpm benchmark:pi
+      - run: pnpm smoke:pi-load
+      - run: pnpm pack --out /tmp/deepclause-rules.tgz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rules-${{ matrix.node }}
+          path: |
+            docs/benchmark-latest.json
+            docs/benchmark-program-latest.json
+            docs/benchmark-pi-policy-latest.json

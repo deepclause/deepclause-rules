@@ -1,0 +1,7 @@
+% Natural-language conditions are agent guidance, not mechanically verified predicates.
+rules_instruction("Always inspect the relevant existing implementation before proposing a code change.").
+rules_instruction("When an implementation changes a public interface, explain compatibility and migration implications.").
+rules_instruction("When a change touches authentication, propose relevant regression tests and report only checks actually observed.").
+rules_instruction("Never include secrets, tokens or private file contents in policy summaries, fixtures or final answers.").
+rules_instruction("Never make a Git commit, publish a package or deploy a change unless the user explicitly requested that action.").
+agent_main(_) :- rules_allow("Behavior instructions apply; no extra action gate").

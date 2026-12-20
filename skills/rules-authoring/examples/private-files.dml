@@ -1,0 +1,11 @@
+% Direct read/write targets only; not a shell sandbox or a secret detector.
+private_path(Path) :- string_concat("src/private/", _, Path).
+private_path(".env").
+private_path(Path) :- string_concat(".env.", _, Path).
+agent_main(_) :-
+    ( rules_phase("before"), (rules_kind("read"); rules_kind("write"); rules_kind("unknown")), rules_operation_gap(_)
+    -> rules_unknown("Cannot establish the direct file target safely; use a supported explicit read/write action")
+    ; rules_phase("before"), (rules_kind("read"); rules_kind("write")),
+      rules_path(Path), private_path(Path)
+    -> rules_block("Private files are outside this task's permitted direct access")
+    ; rules_allow("No private direct target observed") ).

@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "status": "reference_translation_review_draft",
+  "authorship": "direct_dml_authoring_not_generic_compiler_output",
+  "activation": "not_activated",
+  "sdk": "deepclause-sdk@0.7.2",
+  "entry": "agent_main(JSON)",
+  "artifacts": [
+    { "path": "AGENTS.md", "role": "example_source", "sha256": "07da323134df05b72c0d99550778cd8161f2909f698e7bcc574be30fb39f62d0" },
+    { "path": "policy.dml", "role": "executable_reference", "sha256": "5b8a4c5d6b6f8594b7f6fb475056a34760a403d7d6f76fbd6aadcff8f94094cd" },
+    { "path": "contract.mjs", "role": "data_interface", "sha256": "99961b12fb19b90f2566b0db20e16b28bd389048b10fd1ba2c97843538a5d478" },
+    { "path": "fixtures.mjs", "role": "synthetic_behavioral_fixtures", "sha256": "4c60209068e85e6f6060fbc77d70f8902533e7c6d13f3012f6826ba7996a6081" }
+  ],
+  "phases": {
+    "before_tool": { "model": false, "tools": [] },
+    "analyze_change": { "model": true, "operations": ["judge", "task"], "tools": ["rules_read_snapshot"] },
+    "finish": { "model": false, "tools": [] },
+    "explain": { "model": true, "operations": ["prompt"], "tools": [] }
+  },
+  "capabilities": [
+    { "name": "rules_read_snapshot", "effect": "read_immutable_snapshot", "scope": "exact event snapshot and allowed paths, host rechecked on every call", "implementation": "fixture_map_only" }
+  ],
+  "fixtureLimits": { "modelCalls": 6, "judgeRequests": 3, "successfulReads": 4, "charactersPerFile": 8192, "gas": 300000, "deadlineMs": 15000, "childV8HeapMiB": 384 },
+  "nativeEffectsPerformed": [],
+  "hostEffectProposals": [
+    "request trusted user approval",
+    "revalidate and atomically consume exact matching receipt before dispatch without granting native permission",
+    "compare-and-swap one continuation budget for the exact stable turn"
+  ],
+  "sourceMap": [
+    { "source": "AGENTS.md", "lines": [3, 3], "predicates": ["protected_path/1", "violation/2", "finish_work/2"], "primitive": "deterministic", "coverage": "declared direct writes and observable net changes" },
+    { "source": "AGENTS.md", "lines": [4, 4], "predicates": ["package_operation/2", "violation/2", "unsupported_package_operation/1"], "primitive": "deterministic", "coverage": "listed plain argv forms only" },
+    { "source": "AGENTS.md", "lines": [5, 5], "predicates": ["dependency_addition/1", "matching_approval/2", "guard_tool/2"], "primitive": "deterministic", "coverage": "direct pnpm add; manifest changes explicitly incomplete" },
+    { "source": "AGENTS.md", "lines": [6, 6], "predicates": ["auth_scope/2", "check_spec/3", "check_state/2", "attempt_state/4"], "primitive": "deterministic_and_judge", "coverage": "conservative auth paths, semantic fallback and exact observed process evidence" },
+    { "source": "AGENTS.md", "lines": [7, 7], "predicates": ["review_auth_change/3", "read_review_file/2"], "primitive": "scoped_task_and_batch_judge", "coverage": "explicit supplied change and actual successful immutable reads; not a proof of adequacy" },
+    { "source": "AGENTS.md", "lines": [8, 8], "predicates": ["current_assessment/2", "review_state/2", "repair_available/1", "finish_auth/2"], "primitive": "deterministic", "coverage": "snapshot-bound requirements and host-effect proposals; host persistence remains required" },
+    { "source": "AGENTS.md", "lines": [9, 9], "predicates": ["explain_outcome/2"], "primitive": "tool_free_prompt", "coverage": "non-authoritative prose only" }
+  ],
+  "unresolved": [
+    "Owner review of conservative auth-path interpretation and concrete check binding",
+    "Generic AGENTS.md compiler and exact bundle review/activation pipeline not implemented",
+    "Production provenance-safe native observation and immutable snapshot bridge not implemented for this artifact",
+    "Authorized live host model, cancellation, streaming and usage bridge not implemented",
+    "Manifest reconciliation explicitly incomplete; wrappers, lockfiles, indirect effects and restored writes have coverage gaps",
+    "Judgment accuracy and prompt-injection resistance unmeasured by mocked fixtures",
+    "Atomic receipt consumption and repair persistence are host requirements, not effects implemented by this program"
+  ]
+}

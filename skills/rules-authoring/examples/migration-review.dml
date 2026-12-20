@@ -1,0 +1,6 @@
+% Ask before a recognized direct write, not before every unrelated tool.
+agent_main(_) :-
+    ( rules_phase("before"), rules_kind("write"), rules_path(Path),
+      string_concat("db/migrations/", _, Path)
+    -> rules_ask("Review this migration change and its rollback plan before allowing the write")
+    ; rules_allow("No migration write observed") ).

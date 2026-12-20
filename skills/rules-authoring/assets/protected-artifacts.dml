@@ -1,0 +1,13 @@
+% Handwritten example, not a generated TypeScript rule-family catalogue.
+% Coverage: recognized direct write/edit tools only. Shell/indirect writes are not covered.
+protected_artifact(Path) :- string_concat("src/generated/", _, Path).
+
+agent_main(_) :-
+    ( rules_phase("before")
+    -> ( rules_kind("unknown")
+       -> rules_unknown("Unsupported operation")
+       ; rules_kind("write"), rules_path(Path), protected_artifact(Path)
+       -> rules_block("Generated artifacts are protected", ["generated-artifacts"])
+       ; rules_allow("No objection; native permissions unchanged") )
+    ; rules_allow("No objection; native permissions unchanged")
+    ).

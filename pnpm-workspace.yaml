@@ -1,0 +1,7 @@
+packages:
+  - apps/*
+  - packages/*
+  - packages/adapters/*
+autoInstallPeers: false
+onlyBuiltDependencies:
+  - '@earendil-works/pi-coding-agent'

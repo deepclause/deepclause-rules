@@ -1,0 +1,7 @@
+% Pure arithmetic on the supplied proposed operation, with no model or filesystem scan.
+agent_main(_) :-
+    ( rules_phase("before"), rules_kind("write"),
+      rules_event(Event), get_dict(operation, Event, Operation),
+      get_dict(paths, Operation, Paths), length(Paths, Count), Count > 10
+    -> rules_ask("This recognized operation targets more than ten files; review its scope first")
+    ; rules_allow("No large recognized write") ).

@@ -1,0 +1,15 @@
+{
+  "provenance": "documentation-derived example, not a live capture",
+  "host": "claude",
+  "fixtureVersion": "2.1.353",
+  "event": {
+    "hook_event_name": "PreToolUse",
+    "session_id": "fixture-session",
+    "prompt_id": "fixture-prompt",
+    "cwd": "$FIXTURE_ROOT",
+    "tool_name": "Write",
+    "tool_use_id": "fixture-call",
+    "tool_input": { "file_path": "src/generated/schema.ts", "content": "blocked fixture write" }
+  },
+  "expected": { "hookSpecificOutput": { "hookEventName": "PreToolUse", "permissionDecision": "deny" } }
+}

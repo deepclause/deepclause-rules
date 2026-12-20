@@ -1,0 +1,20 @@
+node_modules/
+# Built runtime is intentionally committed for pi's production-only Git installs.
+*.tgz
+*.sqlite*
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+# Local measurements/captures may contain machine paths and session identities.
+docs/live-results/*.json
+docs/CODEX*.md
+docs/benchmark*-latest.json
+.pi/extensions/
+# Local runtime state, demos and research captures are not release source.
+.pi/deepclause/rules/*
+!.pi/deepclause/rules/plans/
+.pi/deepclause/rules/plans/*
+# This inactive, synthetic reference is required by the conformance suite.
+!.pi/deepclause/rules/plans/dml-first/
