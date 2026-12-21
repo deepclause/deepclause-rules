@@ -2,6 +2,7 @@ import { createDeepClause, DMLSession, createLLMJudgeBackend, validateWithProlog
 import { canonical } from '../../contracts/src/index.js';
 import { ProgramCandidate, ProgramInput, ProgramResult } from '../../contracts/src/program.js';
 import { structuralCheck } from '../../compiler/src/program.js';
+import { SessionContextSnapshot, unavailableSessionContext } from '../../contracts/src/session-context.js';
 import { RULES_PRELUDE } from './program-language.js';
 import { policyDeclarations } from '../../compiler/src/declarations.js';
 // No ambient credentials. External IO tools and direct fetch are disabled;
@@ -100,7 +101,7 @@ async function* runProgram(source, input, params) {
     }
 }
 let busy = false;
-async function evaluate(code, raw, language) {
+async function evaluate(code, raw, language, sessionContext) {
     effectFailure = undefined;
     full = language === 'dml';
     structuralCheck(code, language);
@@ -108,7 +109,10 @@ async function evaluate(code, raw, language) {
     const input = ProgramInput.parse(raw);
     const answers = [];
     const source = full ? RULES_PRELUDE + '\n' + code : code;
-    const params = { phase: input.phase, kind: input.operation?.kind ?? 'unknown', tool: input.operation?.tool ?? '', paths: input.operation?.paths ?? [], intent: input.intent, event: input, context: input.context ?? '', operation_gaps: input.operation?.coverage ?? [], observed_paths: input.observedPaths ?? [], follow_up_available: input.repairAvailable };
+    const context = full && sessionContext ? SessionContextSnapshot.parse(sessionContext) : undefined;
+    if (context && context.phase !== input.phase)
+        throw new Error('Session context does not match this boundary');
+    const params = { phase: input.phase, kind: input.operation?.kind ?? 'unknown', tool: input.operation?.tool ?? '', paths: input.operation?.paths ?? [], intent: input.intent, event: input, context: input.context ?? '', operation_gaps: input.operation?.coverage ?? [], observed_paths: input.observedPaths ?? [], follow_up_available: input.repairAvailable, ...(full ? { session_context: context ?? unavailableSessionContext(undefined, input.phase) } : {}) };
     for await (const event of runProgram(source, input, params)) {
         if (event.type === 'error')
             throw new Error((event.content ?? 'DML runtime unavailable').slice(0, 1600));
@@ -163,7 +167,7 @@ process.on('message', async (raw) => {
         let value;
         validating = request.kind === 'validate';
         if (request.kind === 'run')
-            value = await evaluate(request.code, request.input, request.language);
+            value = await evaluate(request.code, request.input, request.language, request.sessionContext);
         else if (validating) {
             const c = ProgramCandidate.parse(request.candidate);
             structuralCheck(c.code, c.language);
@@ -179,11 +183,11 @@ process.on('message', async (raw) => {
                 fixture = example;
                 modelIndex = 0;
                 judgeIndex = 0;
-                const result = await evaluate(c.code, example.input, c.language);
+                const result = await evaluate(c.code, example.input, c.language, c.contextAccess ? example.sessionContext : undefined);
                 if (canonical(result) !== canonical(example.expected))
                     throw new Error('Behavior fixture failed: ' + example.name);
             }
-            value = { ...(declarations.instructions.length ? { instructions: declarations.instructions } : {}), validator: 'rules.dml.validate.v1', sdk: '0.7.2', passed: true, fixtures: c.fixtures.map(f => f.name), regressions: regressions.map(f => f.name), limitations: ['Synthetic examples do not prove policy completeness or native coverage', ...(c.language ? ['Uses pi model for semantic judgments and agent steps when requested; model probabilities are not calibrated', 'External host tools, forms/media and suspension require separate supported host capabilities'] : ['Deterministic policy; no semantic model operations']), ...(retired.length ? ['Explicitly retired regression fixtures: ' + retired.join(', ')] : [])] };
+            value = { ...(declarations.instructions.length ? { instructions: declarations.instructions } : {}), validator: 'rules.dml.validate.v1', sdk: '0.7.2', passed: true, fixtures: c.fixtures.map(f => f.name), regressions: regressions.map(f => f.name), limitations: ['Synthetic examples do not prove policy completeness or native coverage', ...(c.language ? ['Uses pi model for semantic judgments and agent steps when requested; model probabilities are not calibrated', 'External host tools, forms/media and suspension require separate supported host capabilities', ...(c.contextAccess ? ['Reads transient active-branch text/tool context (128 KiB maximum); privacy/provider hooks are not replayed and judgments are not evidence or consent'] : [])] : ['Deterministic policy; no semantic model operations']), ...(retired.length ? ['Explicitly retired regression fixtures: ' + retired.join(', ')] : [])] };
         }
         else
             throw new Error('Unknown DML worker request');

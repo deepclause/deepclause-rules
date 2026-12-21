@@ -1,4 +1,4 @@
-import { VERSION, type ExtensionAPI, type ExtensionContext } from '@earendil-works/pi-coding-agent';
+import { VERSION, type ExtensionAPI, type ExtensionContext, type BoundaryContextPreview } from '@earendil-works/pi-coding-agent';
 import { uid, type Event, type Receipt, type Decision } from '../../../contracts/src/index.js';
 import { gitRoot, normalizeOperation, coversGuardBoundary } from '../../../checks/src/index.js';
 import { Store, statePath, worktreeId } from '../../../state/src/index.js';
@@ -8,6 +8,7 @@ import { ProgramEngine } from '../../../engine/src/program.js';
 import { registerAuthoring, type AuthoringDependencies } from './authoring.js';
 import { createPiHost } from './model.js';
 import { label, cleanText, receiptNotice, safeCode } from './presentation.js';
+import { captureSessionContext } from './session-context.js';
 
 export default function rulesExtension(pi: ExtensionAPI, dependencies: AuthoringDependencies & { engineFactory?: (ctx: ExtensionContext) => Engine } = {}): void {
   const authoring = typeof pi.registerTool === 'function' ? registerAuthoring(pi, { ...dependencies, resume: (args, ctx) => resumeTask(args, ctx) }) : undefined;
@@ -33,11 +34,22 @@ export default function rulesExtension(pi: ExtensionAPI, dependencies: Authoring
     const e = getEngine(ctx); if (!id) throw new Error('Rules task has not been initialized');
     return { schema: 1, host: 'pi', hostVersion: VERSION, worktreeId: worktreeId(e.root), sessionId: ctx.sessionManager.getSessionId(), taskId: id, turnId, eventId: uid(), ...(callId ? { callId } : {}), phase, payload };
   };
+  const handle = (ctx: ExtensionContext, phase: Event['phase'], payload: unknown, callId?: string, id = taskId, current: Record<string, unknown> = {}, preview?: BoundaryContextPreview) => {
+    const e = getEngine(ctx), ev = event(ctx, phase, payload, callId, id);
+    if (!(e instanceof ProgramEngine)) return e.handle(ev, ctx.signal);
+    const access = e.repository.active()?.candidate.contextAccess, started = generation, capturedTurn = turnId;
+    const sessionContext = access ? captureSessionContext(ctx, access, { phase, current, preview }) : undefined;
+    const base = access && preview ? captureSessionContext(ctx, access, { phase, current }).contextVersion : sessionContext?.contextVersion;
+    return e.handle(ev, ctx.signal, {
+      context: JSON.stringify({ request: pendingRequest, ...(typeof current.tool === 'string' ? { tool: current.tool, arguments: current.arguments } : {}) }),
+      ...(sessionContext ? { sessionContext, isCurrent: () => started === generation && capturedTurn === turnId && captureSessionContext(ctx, access, { phase, current }).contextVersion === base && (!preview || captureSessionContext(ctx, access, { phase, current, preview }).contextVersion === sessionContext.contextVersion) } : {}),
+    });
+  };
   const begin = async (ctx: ExtensionContext): Promise<void> => {
     const e = getEngine(ctx);
     const current = !taskId && !branchChanged ? e.store.current(ctx.sessionManager.getSessionId(), 'pi') : undefined;
     const id = taskId ?? current?.id ?? uid(); const started = generation;
-    const response = await e.handle(event(ctx, 'request', { intent: pendingIntent }, undefined, id), ctx.signal);
+    const response = await handle(ctx, 'request', { intent: pendingIntent }, undefined, id);
     if (started !== generation) throw new Error('Rules session changed during initialization');
     taskId = id; e.store.set('degraded:pi', null); // Publish identity only after the durable request succeeded.
     pi.appendEntry('dc-rules-task', { taskId, turnId });
@@ -80,7 +92,6 @@ export default function rulesExtension(pi: ExtensionAPI, dependencies: Authoring
       // Full DML starts at an active boundary with pi's cancellation signal.
       if (authoring?.get(ctx).active()?.candidate.language !== 'dml') await begin(ctx);
       const currentEngine = getEngine(ctx);
-      if (currentEngine instanceof ProgramEngine) currentEngine.setContext(JSON.stringify({ request: pendingRequest }));
       const policy = currentEngine instanceof ProgramEngine ? undefined : currentEngine.store.activePolicy();
       const guidance = policy?.rules.filter(r => r.mode !== 'observe' && r.template === 'guidance.v1' && r.paths.includes('**')).map(r => r.template === 'guidance.v1' ? `${r.id}: ${r.guidance}` : '').join('\n') ?? '';
       if (guidance || teaching) return { message: { customType: 'dc-rules-guidance', content: [guidance, teaching].filter(Boolean).join('\n\n'), display: false } };
@@ -98,10 +109,10 @@ export default function rulesExtension(pi: ExtensionAPI, dependencies: Authoring
       if (control) { controlCalls.add(ev.toolCallId); if ('block' in control) return control; return; }
       if (!checking(ctx) || (authoring && !authoring.get(ctx).active() && !authoring.get(ctx).store.get('policy'))) return;
       const e = getEngine(ctx);
-      if (e instanceof ProgramEngine) e.setContext(JSON.stringify({ request: pendingRequest, tool: ev.toolName, arguments: ev.input }));
       await ensureTurn(ctx);
       const operation = normalizeOperation(e.root, ev.toolName, ev.input as Record<string, unknown>, e instanceof ProgramEngine && e.repository.active()?.candidate.language === 'dml');
-      const response = await e.handle(event(ctx, 'before', { operation }, ev.toolCallId), ctx.signal);
+      const current = { tool: ev.toolName, toolCallId: ev.toolCallId, arguments: ev.input };
+      const response = await handle(ctx, 'before', { operation }, ev.toolCallId, taskId, current);
       if (boundary !== generation) return { block: true, reason: label('Cancelled', 'The session changed; this action was not authorized.') };
       if (response.decision.kind === 'approval' && e instanceof ProgramEngine && ctx.hasUI && ctx.mode === 'tui') {
         const id = response.decision.nextStep?.split(' ').at(-1); const started = generation;
@@ -113,7 +124,11 @@ export default function rulesExtension(pi: ExtensionAPI, dependencies: Authoring
           ctx.signal?.throwIfAborted(); if (started !== generation) return { block: true, reason: label('Cancelled', 'The session changed. No permission was granted.') };
           if (choice === 'View action') ctx.ui.notify('[DeepClause] Proposed action\nTool: ' + cleanText(operation.tool, 200) + '\n' + safeCode(JSON.stringify(ev.input, null, 2)) + '\nThis view is not permission. Keep blocked if the complete action cannot be reviewed.', 'info');
         } while (choice === 'View action');
-        if (choice === 'Allow once' && id && taskId) { e.authorizeOnce(id, taskId, ev.toolCallId, normalizeOperation(e.root, ev.toolName, ev.input as Record<string, unknown>, e.repository.active()?.candidate.language === 'dml'), ctx.sessionManager.getSessionId(), turnId); return; }
+        if (choice === 'Allow once' && id && taskId) {
+          const access = e.repository.active()?.candidate.contextAccess;
+          const contextVersion = access ? captureSessionContext(ctx, access, { phase: 'before', current }).contextVersion : undefined;
+          e.authorizeOnce(id, taskId, ev.toolCallId, normalizeOperation(e.root, ev.toolName, ev.input as Record<string, unknown>, e.repository.active()?.candidate.language === 'dml'), ctx.sessionManager.getSessionId(), turnId, contextVersion); return;
+        }
         if (id) declinedPermissions.add(id);
       }
       if (['deny', 'approval'].includes(response.decision.kind)) return { block: true, reason: label(response.decision.kind === 'deny' ? 'Blocked' : 'Permission needed', response.decision.reason) };
@@ -135,7 +150,7 @@ export default function rulesExtension(pi: ExtensionAPI, dependencies: Authoring
       if (!checking(ctx)) return;
       const result = ev.structuredContent as Record<string, unknown> | undefined;
       const code = typeof result?.exit_code === 'number' && Number.isSafeInteger(result.exit_code) ? result.exit_code : null;
-      const response = await engine.handle(event(ctx, 'after', { failed: ev.isError, exitCode: code, cancelled: ctx.signal?.aborted ?? false }, ev.toolCallId), ctx.signal);
+      const response = await handle(ctx, 'after', { failed: ev.isError, exitCode: code, cancelled: ctx.signal?.aborted ?? false }, ev.toolCallId, taskId, { tool: ev.toolName, toolCallId: ev.toolCallId, arguments: ev.input, result: { content: ev.content, isError: ev.isError } });
       if (started === generation && ['advise', 'incomplete'].includes(response.decision.kind)) { lastAdvice = label('Note', response.decision.reason); pi.sendMessage({ customType: 'dc-rules-guidance', content: lastAdvice, display: false }, { triggerTurn: false }); }
     } catch (error) { if (started !== generation) return; status(ctx, 'Rules: result unknown'); engine?.store.set('degraded:pi', String(error)); }
     // Never replace host results or erase another extension's denial/errors.
@@ -145,9 +160,8 @@ export default function rulesExtension(pi: ExtensionAPI, dependencies: Authoring
     if (!engine) return;
     try {
       if (!checking(ctx)) { lastReceipt = undefined; return; }
-      if (engine instanceof ProgramEngine && !taskId) engine.setContext(JSON.stringify({ request: pendingRequest }));
       await ensureTurn(ctx);
-      const result = await engine.handle(event(ctx, 'finish', { cancelled: ctx.signal?.aborted ?? false, stopHookActive: false }), ctx.signal);
+      const result = await handle(ctx, 'finish', { cancelled: ctx.signal?.aborted ?? false, stopHookActive: false }, undefined, taskId, {}, ev.context);
       if (started !== generation) return;
       lastReceipt = result.receipt; lastDecision = result.decision;
       if (result.decision.kind === 'continue') return { entries: [...ev.entries, { type: 'custom_message', customType: 'dc-rules-repair', content: label('Follow-up', result.decision.reason + (result.decision.nextStep ? '\n' + result.decision.nextStep : '')), display: false }], continue: true };

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Add reviewed opt-in active-branch context as a structured `rules_session_context/1` / `param(session_context, Context)` evaluation parameter, with completeness metadata and a strict 128 KiB / 1,000-message cap. Preserve legacy fields/hashes; no automatic policy migration, transcript journaling or model forwarding. Recheck context for assessments/permissions without self-invalidating on usage records.
+- Add contextual task-scope and final-answer review examples, bringing the cookbook to fourteen programs. Media omissions and unavailable context are explicit; provider-hook parity and real-model accuracy remain unqualified.
+- Replace the dependency-approval cookbook's kind-only gate with a DML-owned `dependency_change/1` classifier: deterministic recognition first, bounded selected-model judgment fallback, and explicit change/unchanged/unknown decisions. Unknown or possibly truncated evidence defers in Guard; no automatic accepted-policy migration.
+- Add real-SDK normalizer-to-DML and mock-pi regressions for workspace commands, manifest edits, exact permission routing, unavailable/invalid judgments and unknown tool scopes. Replies/UI are synthetic, not live accuracy or native/human qualification.
+
 ## [0.1.0-alpha.1]
 
 First pi-focused development alpha candidate. This is not a claim of production/security or live-model qualification.

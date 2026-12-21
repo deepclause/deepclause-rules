@@ -1,5 +1,6 @@
 import { ProgramCandidate, type ProgramBundle, type ProgramProposal } from '../../contracts/src/program.js';
 import { Store } from './index.js';
+import type { ContextAccess } from '../../contracts/src/session-context.js';
 export type ReviewReply = {
     decision: 'accept' | 'reject';
     channel: 'pi-tui' | 'trusted-terminal';
@@ -23,6 +24,8 @@ export interface ReviewView {
     priorMode?: string;
     priorRuntime?: 'dml' | 'deterministic';
     instructions?: string[];
+    contextAccess?: ContextAccess;
+    priorContextAccess?: ContextAccess;
 }
 export declare class ProgramRepository {
     readonly root: string;

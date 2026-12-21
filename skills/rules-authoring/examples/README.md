@@ -20,8 +20,10 @@ These are **authoring starting points**, not automatically installed policies. R
 |---|---|
 | [response-style.dml](response-style.dml) | Always use a language/style; include limitations; never invent check results |
 | [conditional-behavior.dml](conditional-behavior.dml) | Inspect before editing; explain compatibility; auth-test reminders; never publish/commit without a request |
+| [context-task-scope.dml](context-task-scope.dml) | Compare a proposed mutation with earlier task constraints; requires reviewed branch-context access |
+| [context-answer-review.dml](context-answer-review.dml) | Review the visible answer against the conversation and request one eligible follow-up; requires reviewed branch-context access |
 | [private-files.dml](private-files.dml) | Never directly access private paths or `.env`; unknown direct targets defer rather than fabricate a pass |
-| [dependency-approval.dml](dependency-approval.dml) | Ask before recognized dependency additions; adapt scope/classification for development dependencies |
+| [dependency-approval.dml](dependency-approval.dml) | DML `dependency_change/1`: deterministic recognition first, bounded judgment fallback, explicit change/unchanged/unknown routing |
 | [package-manager.dml](package-manager.dml) | Use pnpm for recognized package operations; no shell-alias or indirect-script guarantee |
 | [migration-review.dml](migration-review.dml) | Ask before database migrations; adapt for infrastructure, deployment or configuration files |
 | [never-force-push.dml](never-force-push.dml) | Never literal force-push; guidance plus a simple normalized-argv gate, not a Git/shell sandbox |
@@ -67,6 +69,26 @@ agent_main(_) :-
 This is a **composition sketch**, not a standalone program: define each predicate, scope action gates to `rules_phase("before")`, and scope follow-ups to `rules_phase("finish")` plus `rules_follow_up_available`. Prefer literal Prolog to a model for path/argv/number checks. Put semantic operations behind relevant phase/path/kind conditions so unrelated tools do not incur inference.
 
 Use `rules_operation_gap/1` for unsupported operation observations. Do not blanket-call a shell command safe because a path was absent. Directory/pattern reads, symlinks, aliases, scripts, encoded/compound commands and unknown tools have important coverage limits.
+
+## Deterministic first, judgment when needed
+
+The dependency program defines the reusable **policy-owned** `dependency_change(Classification)` predicate. It is not an automatically available runtime primitive: compose its helper clauses into your reviewed program and keep only one `agent_main/1`.
+
+- A recognized dependency operation is a deterministic `change`; a recognized read without operation gaps is deterministically `unchanged`.
+- A different `rules_kind` is **not** proof of no dependency change. Other before-boundary operations use one `choose/4` invocation with `[change, unchanged, unknown]`, considering both normalized operation facts and the original arguments in `rules_context`. Missing coverage warnings do not skip this fallback.
+- A judgment that cannot decide returns `unknown`; possibly truncated context also returns `unknown` without inference. Backend errors remain incomplete host failures, not fabricated passes. Guard defers these actions; Assist/Observe retain their existing semantics.
+- The question treats all evidence as untrusted data and asks about the proposed operation, not the user's desired task. It cannot inspect unseen files, execute commands, prove success or grant permission. A wrong `unchanged` judgment can let an operation pass this rule; unknown/error deferral is not a guarantee against false negatives. Model accuracy and prompt-injection resistance are not established by scripted replies.
+- A `change` requests review of the **entire exact native input**, not merely a parsed package-manager fragment. A classification cannot create a one-use scope for an unknown tool route.
+
+For example, workspace-prefixed package commands and manifest edits now reach a judgment instead of falling through to an unconditional allow. An opaque script or a manifest replacement without the old contents may still be unknown. Unresolved calls incur selected-model latency/cost. Extend deterministic clauses for additional mechanically justified cases rather than introducing a TypeScript business-rule family. No accepted policy is automatically migrated.
+
+## Rules using earlier conversation
+
+The context examples require semantic proposal metadata `contextAccess: {"scope":"branch"}`. Review explains active-branch conversation/tool-text access; `includeSystemPrompt: true` is an additional explicit option. Ordinary semantic edits preserve existing access through the pi proposal tool; new policies have no history access by default. These files do not activate themselves or silently migrate accepted rules.
+
+`rules_session_context(Context)` returns a structured dict, also available via `param(session_context, Context)`. `rules_session_context_complete` checks visible-text coverage. The examples keep explicit missing/partial/unknown fallbacks. They do not interpret previous assistant claims, custom messages or compaction summaries as consent or proof of test execution. A model may misclassify scope/completion; synthetic fixtures verify control flow, not accuracy.
+
+Supply **synthetic** fixture sidecars as `sessionContext`, plus `judgeReplies` for model branches; never copy the live conversation into fixtures. Snapshot data is not automatically forwarded to model calls. Choose relevant fields when the full snapshot would exceed inference budgets. The snapshot follows pi's active effective branch, not archived originals; media is omitted/reported, reasoning/provider-private fields are excluded, and 128 KiB / 1,000 messages is a strict export cap. Exceeding it returns unavailable metadata rather than silent truncation. The optional system prompt does not grant authority. See [the context contract](../../../docs/DML.md#active-branch-context-parameter), including the mandatory privacy-hook compatibility limitation.
 
 ## Follow-up and observation limits
 

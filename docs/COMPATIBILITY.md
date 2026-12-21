@@ -27,6 +27,8 @@ The public SDK execution-module API supplies DML computation and scopes. Only th
 
 ## Security/privacy extensions
 
+Active-branch context export is an optional reviewed semantic-policy profile, not a new default. `rules_context/1` and archived hashes remain compatible. `rules_session_context/1` reads a public-projection/boundary snapshot with explicit omissions and a 128 KiB / 1,000-message cap; system instructions require a separate opt-in option. It is not a byte-identical final provider request or access to other branches/compacted originals. Native reasoning/provider metadata and media payload blocks are excluded. A custom message or a summary is not human approval, and visible tool text is not independent check evidence.
+
 Normal pi tool hooks/approvals remain authoritative. Nested registry inference does **not** automatically replay the main agent's context/provider-payload/provider-header/response hooks or all request settings. Do not enable semantic policies if those hooks are a required privacy/security control. No compatibility with such controls is claimed without an explicit qualified bridge.
 
 A native TUI Apply or Allow once is a real authority event; generic `hasUI`, RPC/MCP responses, model text and synthetic test answers are not real-human qualification. Policy code is trusted executable code, not sandboxed hostile input.

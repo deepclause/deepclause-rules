@@ -11,6 +11,7 @@
 - Exact scoped permissions including native-input identity and a nonapproving View action; no native-permission expansion.
 - Event-only baselines, bounded successful paired write-target observations and one eligible ordinary-agent finish follow-up.
 - Two slash controls, inference-free status/history/details, compact labeled notices and quiet successful turns.
+- Reviewed opt-in active-branch context as a structured `session_context` parameter, using public native projection/boundary APIs and explicit completeness/compaction metadata. Export cap 128 KiB / 1,000 messages; no silent truncation, automatic context forwarding/journaling or accepted-policy migration. Context-sensitive decision/permission/replay binding and two contextual cookbook examples have synthetic regression coverage, not live-model accuracy or privacy-hook parity qualification.
 - Twelve cookbook policies, two minimal assets and synthetic examples covering semantic and mechanical patterns.
 - Committed runtime for production-only Git installation; narrow pi manifest resources and a pinned SDK.
 

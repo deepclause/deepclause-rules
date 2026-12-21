@@ -12,7 +12,7 @@ export interface Task {
   coverage: string[]; resumed: boolean; observedPaths?: string[];
 }
 export interface ApprovalRequest { id: string; taskId: string; worktreeId: string; sessionId: string; ruleId: string; revision: string; operation: Operation; expiresAt: number; createdAt: number }
-export interface StoredResponse { decision: Decision; receipt?: Receipt }
+export interface StoredResponse { decision: Decision; receipt?: Receipt; contextVersion?: string }
 export class Store {
   readonly db: DatabaseSync;
   constructor(readonly path: string) {

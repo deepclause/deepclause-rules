@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { digest } from '../../contracts/src/index.js';
 import type { ProgramHost } from './program-host.js';
 import { ProgramInput, ProgramResult, type ProgramCandidate, type ProgramBundle, type ProgramValidation } from '../../contracts/src/program.js';
+import { SessionContextSnapshot } from '../../contracts/src/session-context.js';
 
 export class ProgramEvaluator {
   private host?: ProgramHost;
@@ -80,13 +81,15 @@ export class ProgramEvaluator {
     const value = await this.request({ kind: 'validate', candidate, prior }, candidate.language ? 90000 : 30000, signal) as ProgramValidation;
     if (value?.passed !== true || value.validator !== 'rules.dml.validate.v1' || value.sdk !== '0.7.2') throw new Error('Invalid program validation report'); return value;
   }
-  async evaluate(code: string, input: ProgramInput, signal?: AbortSignal, language?: 'dml'): Promise<ProgramResult> {
+  async evaluate(code: string, input: ProgramInput, signal?: AbortSignal, language?: 'dml', sessionContext?: SessionContextSnapshot): Promise<ProgramResult> {
     if (this.busy) throw new Error('DML program worker is busy');
     const hash = digest({ code, language: language ?? 'deterministic' }); if (this.codeDigest && this.codeDigest !== hash) this.close();
     this.codeDigest = hash;
     const data = ProgramInput.parse(input);
     if (Buffer.byteLength(JSON.stringify(data)) > 2 * 1024 * 1024) throw new Error('DML observations exceed 2 MiB');
-    return ProgramResult.parse(await this.request({ kind: 'run', code, input: data, language }, language ? 90000 : 10000, signal));
+    const context = language && sessionContext ? SessionContextSnapshot.parse(JSON.parse(JSON.stringify(sessionContext))) : undefined;
+    if (context && Buffer.byteLength(JSON.stringify({ input: data, sessionContext: context })) > 2 * 1024 * 1024) throw new Error('DML observations and session context exceed 2 MiB');
+    return ProgramResult.parse(await this.request({ kind: 'run', code, input: data, language, ...(context ? { sessionContext: context } : {}) }, language ? 90000 : 10000, signal));
   }
   close(): void {
     this.effects?.abort(); this.effects = undefined;

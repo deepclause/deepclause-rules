@@ -5,6 +5,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { digest } from '../../contracts/src/index.js';
 import { ProgramInput, ProgramResult } from '../../contracts/src/program.js';
+import { SessionContextSnapshot } from '../../contracts/src/session-context.js';
 export class ProgramEvaluator {
     host;
     effects;
@@ -144,7 +145,7 @@ export class ProgramEvaluator {
             throw new Error('Invalid program validation report');
         return value;
     }
-    async evaluate(code, input, signal, language) {
+    async evaluate(code, input, signal, language, sessionContext) {
         if (this.busy)
             throw new Error('DML program worker is busy');
         const hash = digest({ code, language: language ?? 'deterministic' });
@@ -154,7 +155,10 @@ export class ProgramEvaluator {
         const data = ProgramInput.parse(input);
         if (Buffer.byteLength(JSON.stringify(data)) > 2 * 1024 * 1024)
             throw new Error('DML observations exceed 2 MiB');
-        return ProgramResult.parse(await this.request({ kind: 'run', code, input: data, language }, language ? 90000 : 10000, signal));
+        const context = language && sessionContext ? SessionContextSnapshot.parse(JSON.parse(JSON.stringify(sessionContext))) : undefined;
+        if (context && Buffer.byteLength(JSON.stringify({ input: data, sessionContext: context })) > 2 * 1024 * 1024)
+            throw new Error('DML observations and session context exceed 2 MiB');
+        return ProgramResult.parse(await this.request({ kind: 'run', code, input: data, language, ...(context ? { sessionContext: context } : {}) }, language ? 90000 : 10000, signal));
     }
     close() {
         this.effects?.abort();

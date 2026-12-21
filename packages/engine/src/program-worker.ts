@@ -2,6 +2,7 @@ import { createDeepClause, DMLSession, createLLMJudgeBackend, validateWithProlog
 import { canonical } from '../../contracts/src/index.js';
 import { ProgramCandidate, ProgramInput, ProgramResult, type ProgramBundle, type ProgramFixture, type ProgramValidation } from '../../contracts/src/program.js';
 import { structuralCheck } from '../../compiler/src/program.js';
+import { SessionContextSnapshot, unavailableSessionContext } from '../../contracts/src/session-context.js';
 import { RULES_PRELUDE } from './program-language.js';
 import { policyDeclarations, type PolicyDeclarations } from '../../compiler/src/declarations.js';
 
@@ -80,10 +81,12 @@ async function* runProgram(source: string, input: ProgramInput, params: Record<s
   } finally { await session.dispose(false); }
 }
 let busy = false;
-async function evaluate(code: string, raw: unknown, language?: 'dml'): Promise<ProgramResult> {
+async function evaluate(code: string, raw: unknown, language?: 'dml', sessionContext?: unknown): Promise<ProgramResult> {
   effectFailure = undefined; full = language === 'dml'; structuralCheck(code, language); declarations = full ? policyDeclarations(code) : { instructions: [], recipes: [] }; const input = ProgramInput.parse(raw); const answers: string[] = [];
   const source = full ? RULES_PRELUDE + '\n' + code : code;
-  const params = { phase: input.phase, kind: input.operation?.kind ?? 'unknown', tool: input.operation?.tool ?? '', paths: input.operation?.paths ?? [], intent: input.intent, event: input, context: input.context ?? '', operation_gaps: input.operation?.coverage ?? [], observed_paths: input.observedPaths ?? [], follow_up_available: input.repairAvailable };
+  const context = full && sessionContext ? SessionContextSnapshot.parse(sessionContext) : undefined;
+  if (context && context.phase !== input.phase) throw new Error('Session context does not match this boundary');
+  const params = { phase: input.phase, kind: input.operation?.kind ?? 'unknown', tool: input.operation?.tool ?? '', paths: input.operation?.paths ?? [], intent: input.intent, event: input, context: input.context ?? '', operation_gaps: input.operation?.coverage ?? [], observed_paths: input.observedPaths ?? [], follow_up_available: input.repairAvailable, ...(full ? { session_context: context ?? unavailableSessionContext(undefined, input.phase) } : {}) };
   for await (const event of runProgram(source, input, params)) {
     if (event.type === 'error') throw new Error((event.content ?? 'DML runtime unavailable').slice(0, 1600));
     if (event.type === 'answer') { const answer = event.content ?? ''; if (Buffer.byteLength(answer) > 65536) throw new Error('DML result exceeds 64 KiB'); answers.push(answer); }
@@ -102,9 +105,9 @@ process.on('message', async (raw: unknown) => {
   if (reply.reply !== undefined) { const wait = pending.get(reply.reply); pending.delete(reply.reply); if (reply.error) { effectFailure = reply.error; wait?.reject(new Error(reply.error)); } else wait?.resolve(reply.value); return; }
   if (busy) { process.send?.({ error: 'Concurrent program request' }); return; } busy = true;
   try {
-    const request = raw as { kind: string; code: string; input: unknown; language?: 'dml'; candidate: unknown; prior?: ProgramBundle };
+    const request = raw as { kind: string; code: string; input: unknown; language?: 'dml'; sessionContext?: unknown; candidate: unknown; prior?: ProgramBundle };
     let value: unknown; validating = request.kind === 'validate';
-    if (request.kind === 'run') value = await evaluate(request.code, request.input, request.language);
+    if (request.kind === 'run') value = await evaluate(request.code, request.input, request.language, request.sessionContext);
     else if (validating) {
       const c = ProgramCandidate.parse(request.candidate); structuralCheck(c.code, c.language);
       const parsed = await validateWithProlog(c.language ? RULES_PRELUDE + '\n' + c.code : c.code); if (!parsed.valid) throw new Error(parsed.errors.join('; '));
@@ -113,10 +116,10 @@ process.on('message', async (raw: unknown) => {
       const regressions = old.filter(f => !retired.includes(f.name));
       for (const example of [...c.fixtures, ...regressions]) {
         fixture = example; modelIndex = 0; judgeIndex = 0;
-        const result = await evaluate(c.code, example.input, c.language);
+        const result = await evaluate(c.code, example.input, c.language, c.contextAccess ? example.sessionContext : undefined);
         if (canonical(result) !== canonical(example.expected)) throw new Error('Behavior fixture failed: ' + example.name);
       }
-      value = { ...(declarations.instructions.length ? { instructions: declarations.instructions } : {}), validator: 'rules.dml.validate.v1', sdk: '0.7.2', passed: true, fixtures: c.fixtures.map(f => f.name), regressions: regressions.map(f => f.name), limitations: ['Synthetic examples do not prove policy completeness or native coverage', ...(c.language ? ['Uses pi model for semantic judgments and agent steps when requested; model probabilities are not calibrated', 'External host tools, forms/media and suspension require separate supported host capabilities'] : ['Deterministic policy; no semantic model operations']), ...(retired.length ? ['Explicitly retired regression fixtures: ' + retired.join(', ')] : [])] } satisfies ProgramValidation;
+      value = { ...(declarations.instructions.length ? { instructions: declarations.instructions } : {}), validator: 'rules.dml.validate.v1', sdk: '0.7.2', passed: true, fixtures: c.fixtures.map(f => f.name), regressions: regressions.map(f => f.name), limitations: ['Synthetic examples do not prove policy completeness or native coverage', ...(c.language ? ['Uses pi model for semantic judgments and agent steps when requested; model probabilities are not calibrated', 'External host tools, forms/media and suspension require separate supported host capabilities', ...(c.contextAccess ? ['Reads transient active-branch text/tool context (128 KiB maximum); privacy/provider hooks are not replayed and judgments are not evidence or consent'] : [])] : ['Deterministic policy; no semantic model operations']), ...(retired.length ? ['Explicitly retired regression fixtures: ' + retired.join(', ')] : [])] } satisfies ProgramValidation;
     } else throw new Error('Unknown DML worker request');
     process.send?.({ value });
   } catch (error) { process.send?.({ error: (error instanceof Error ? error.message : 'DML runtime unavailable').slice(0, 2000) }); }

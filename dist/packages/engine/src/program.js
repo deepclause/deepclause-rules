@@ -1,4 +1,5 @@
 import { canonical, digest, Event as EventSchema, Payload, uid } from '../../contracts/src/index.js';
+import { SessionContextSnapshot } from '../../contracts/src/session-context.js';
 import { changed, snapshot } from '../../checks/src/index.js';
 import { worktreeId } from '../../state/src/index.js';
 import { ProgramRepository } from '../../state/src/program.js';
@@ -51,43 +52,51 @@ export class ProgramEngine {
         this.store.transaction(() => { const r = this.approval(id); if (r.approved || r.consumed)
             throw new Error('Approval already decided'); this.store.set('dml.approval:' + id, { ...r, approved: true }); });
     }
-    authorizeOnce(id, taskId, callId, operation, sessionId, turnId) {
+    authorizeOnce(id, taskId, callId, operation, sessionId, turnId, contextVersion) {
         return this.store.transaction(() => {
             const r = this.approval(id);
             const call = this.store.call(taskId, callId);
             const intent = call?.data;
-            if (r.task !== taskId || r.session !== sessionId || r.turn !== turnId || r.approved || r.consumed || digest(r.operation) !== digest(operation) || !intent || intent.allowed || !call?.done || intent.revision !== r.revision || intent.operationDigest !== digest(operation))
+            if (r.contextVersion !== contextVersion || r.task !== taskId || r.session !== sessionId || r.turn !== turnId || r.approved || r.consumed || digest(r.operation) !== digest(operation) || !intent || intent.allowed || !call?.done || intent.revision !== r.revision || intent.operationDigest !== digest(operation))
                 throw new Error('Permission request changed; ask again');
             this.store.set('dml.approval:' + id, { ...r, approved: true, consumed: true });
             this.store.db.prepare('UPDATE calls SET data=?,done=0 WHERE task=? AND call_id=?').run(canonical({ ...intent, allowed: true }), taskId, callId);
             return { kind: 'pass', reason: 'Allowed once by the user; native permissions still apply', ruleIds: r.ruleIds, evidenceIds: [id], revision: r.revision };
         });
     }
-    approvalFor(task, operation, ruleIds) {
-        const binding = digest({ worktree: task.worktreeId, task: task.id, turn: task.turnId, session: task.sessionId, revision: task.revision, operation, ruleIds: [...ruleIds].sort() });
+    approvalFor(task, operation, ruleIds, contextVersion) {
+        const binding = digest({ worktree: task.worktreeId, task: task.id, turn: task.turnId, session: task.sessionId, revision: task.revision, operation, ruleIds: [...ruleIds].sort(), ...(contextVersion ? { contextVersion } : {}) });
         for (const row of this.store.db.prepare("SELECT value FROM meta WHERE key LIKE 'dml.approval:%'").all()) {
             const r = JSON.parse(row.value);
             if (r.binding === binding && r.expiresAt > Date.now() && !r.consumed)
                 return r;
         }
-        const request = { id: uid(), binding, task: task.id, turn: task.turnId, session: task.sessionId, revision: task.revision, operation, ruleIds, expiresAt: Date.now() + 15 * 60000, approved: false, consumed: false };
+        const request = { id: uid(), binding, task: task.id, turn: task.turnId, session: task.sessionId, revision: task.revision, operation, ruleIds, expiresAt: Date.now() + 15 * 60000, approved: false, consumed: false, ...(contextVersion ? { contextVersion } : {}) };
         this.store.set('dml.approval:' + request.id, request);
         return request;
     }
-    async handle(raw, signal) {
+    async handle(raw, signal, evaluation = {}) {
         const e = EventSchema.parse(raw);
         const payload = Payload[e.phase].parse(e.payload);
         if (e.worktreeId !== worktreeId(this.root))
             throw new Error('DML worktree mismatch');
         const release = this.store.lease(e.worktreeId);
         try {
-            const replay = this.store.replay(e);
-            if (replay)
-                return replay;
             const bundle = this.repository.active();
             if (!bundle)
                 throw new Error('No accepted DML policy');
             const full = bundle.candidate.language === 'dml';
+            const sessionContext = full && bundle.candidate.contextAccess && evaluation.sessionContext ? SessionContextSnapshot.parse(evaluation.sessionContext) : undefined;
+            if (sessionContext && (sessionContext.phase !== e.phase || sessionContext.sessionId !== null && sessionContext.sessionId !== e.sessionId))
+                throw new Error('Session context does not match this session/boundary');
+            if (bundle.candidate.contextAccess && evaluation.isCurrent && !evaluation.isCurrent())
+                throw new Error('Session context changed before assessment; retry with current context');
+            const replay = this.store.replay(e);
+            if (replay) {
+                if (replay.contextVersion !== sessionContext?.contextVersion)
+                    throw new Error('Session context changed for a repeated event; retry with a new event');
+                return replay;
+            }
             const observeEvent = () => ({ digest: digest({ event: e.eventId, kind: 'events-only' }), head: 'events-only', index: digest([]), files: {}, manifests: {}, capturedAt: Date.now(), coverage: ['Event observations only; no repository snapshot or independent test evidence'] });
             let task = this.store.task(e.taskId);
             if (!task) {
@@ -125,9 +134,11 @@ export class ProgramEngine {
             const finish = payload;
             const repairAvailable = e.phase === 'finish' && !task.aborted && !finish.cancelled && !finish.stopHookActive && !task.repairUsed && task.intent === 'work' && (full || !snap.coverage.length) && !task.coverage.some(s => s.includes('stable turn ID'));
             const operation = e.phase === 'before' ? payload.operation : null;
-            const input = { schema: 1, phase: e.phase, host: e.host, revision: bundle.revision, task: task.id, turn: task.turnId, mode: bundle.candidate.mode, intent: task.intent, operation, baseline: task.baseline.digest, snapshot: snap.digest, changedPaths: full ? [] : task.touched, observations: { files: snap.files, coverage: [...snap.coverage, ...task.coverage] }, ...(full ? { context: this.context, observedPaths: task.observedPaths ?? [] } : {}), outcome: e.phase === 'after' ? { callId: e.callId ?? null, ...payload } : null, repairAvailable };
-            const result = await this.evaluator.evaluate(bundle.candidate.code, input, signal, bundle.candidate.language);
+            const input = { schema: 1, phase: e.phase, host: e.host, revision: bundle.revision, task: task.id, turn: task.turnId, mode: bundle.candidate.mode, intent: task.intent, operation, baseline: task.baseline.digest, snapshot: snap.digest, changedPaths: full ? [] : task.touched, observations: { files: snap.files, coverage: [...snap.coverage, ...task.coverage] }, ...(full ? { context: (evaluation.context ?? this.context).slice(0, 16000), observedPaths: task.observedPaths ?? [] } : {}), outcome: e.phase === 'after' ? { callId: e.callId ?? null, ...payload } : null, repairAvailable };
+            const result = await this.evaluator.evaluate(bundle.candidate.code, input, signal, bundle.candidate.language, sessionContext);
             signal?.throwIfAborted();
+            if (bundle.candidate.contextAccess && evaluation.isCurrent && !evaluation.isCurrent())
+                throw new Error('Session context changed during assessment; retry with current context');
             const boundTask = task;
             return this.store.transaction(() => {
                 const task = boundTask;
@@ -159,7 +170,7 @@ export class ProgramEngine {
                 let decision = { kind, ruleIds: result.ruleIds, evidenceIds: [], revision: bundle.revision, reason: unscopedApproval ? 'This unsupported operation has no exact permission scope; refine the action before asking again' : result.reason, ...(result.nextStep ? { nextStep: result.nextStep } : {}) };
                 // DML cannot invent authority by putting arbitrary evidence IDs in a result.
                 if (kind === 'approval' && operation) {
-                    const request = this.approvalFor(task, operation, result.ruleIds);
+                    const request = this.approvalFor(task, operation, result.ruleIds, sessionContext?.contextVersion);
                     const consumed = (() => {
                         const current = this.store.get('dml.approval:' + request.id);
                         if (!current.approved || current.consumed || current.revision !== bundle.revision || current.expiresAt <= Date.now())
@@ -199,7 +210,7 @@ export class ProgramEngine {
                     this.store.set('receipt:' + task.id, receipt);
                 }
                 this.store.saveTask(task);
-                const response = { decision, ...(receipt ? { receipt } : {}) };
+                const response = { decision, ...(receipt ? { receipt } : {}), ...(sessionContext ? { contextVersion: sessionContext.contextVersion } : {}) };
                 this.store.record(e, response);
                 return response;
             });

@@ -469,6 +469,153 @@ export declare const ProgramFixture: z.ZodObject<{
             evidenceIds?: string[] | undefined;
         }[] | undefined;
     }>;
+    sessionContext: z.ZodOptional<z.ZodEffects<z.ZodObject<{
+        schema: z.ZodLiteral<1>;
+        source: z.ZodEnum<["session_projection", "boundary_preview", "unavailable"]>;
+        sessionId: z.ZodNullable<z.ZodString>;
+        contextVersion: z.ZodString;
+        phase: z.ZodEnum<["start", "request", "before", "after", "finish", "abort"]>;
+        current: z.ZodNullable<z.ZodRecord<z.ZodString, z.ZodUnknown>>;
+        messages: z.ZodArray<z.ZodObject<{
+            entryId: z.ZodNullable<z.ZodString>;
+            origin: z.ZodString;
+            role: z.ZodString;
+            content: z.ZodArray<z.ZodRecord<z.ZodString, z.ZodUnknown>, "many">;
+        }, "strict", z.ZodTypeAny, {
+            entryId: string | null;
+            origin: string;
+            role: string;
+            content: Record<string, unknown>[];
+        }, {
+            entryId: string | null;
+            origin: string;
+            role: string;
+            content: Record<string, unknown>[];
+        }>, "many">;
+        systemPrompt: z.ZodOptional<z.ZodString>;
+        model: z.ZodOptional<z.ZodObject<{
+            provider: z.ZodString;
+            id: z.ZodString;
+        }, "strict", z.ZodTypeAny, {
+            id: string;
+            provider: string;
+        }, {
+            id: string;
+            provider: string;
+        }>>;
+        coverage: z.ZodObject<{
+            status: z.ZodEnum<["complete", "partial", "unavailable"]>;
+            compacted: z.ZodBoolean;
+            omissions: z.ZodArray<z.ZodString, "many">;
+            providerEquivalent: z.ZodLiteral<false>;
+        }, "strict", z.ZodTypeAny, {
+            status: "unavailable" | "complete" | "partial";
+            compacted: boolean;
+            omissions: string[];
+            providerEquivalent: false;
+        }, {
+            status: "unavailable" | "complete" | "partial";
+            compacted: boolean;
+            omissions: string[];
+            providerEquivalent: false;
+        }>;
+    }, "strict", z.ZodTypeAny, {
+        schema: 1;
+        coverage: {
+            status: "unavailable" | "complete" | "partial";
+            compacted: boolean;
+            omissions: string[];
+            providerEquivalent: false;
+        };
+        sessionId: string | null;
+        phase: "start" | "request" | "before" | "after" | "finish" | "abort";
+        source: "unavailable" | "session_projection" | "boundary_preview";
+        contextVersion: string;
+        current: Record<string, unknown> | null;
+        messages: {
+            entryId: string | null;
+            origin: string;
+            role: string;
+            content: Record<string, unknown>[];
+        }[];
+        systemPrompt?: string | undefined;
+        model?: {
+            id: string;
+            provider: string;
+        } | undefined;
+    }, {
+        schema: 1;
+        coverage: {
+            status: "unavailable" | "complete" | "partial";
+            compacted: boolean;
+            omissions: string[];
+            providerEquivalent: false;
+        };
+        sessionId: string | null;
+        phase: "start" | "request" | "before" | "after" | "finish" | "abort";
+        source: "unavailable" | "session_projection" | "boundary_preview";
+        contextVersion: string;
+        current: Record<string, unknown> | null;
+        messages: {
+            entryId: string | null;
+            origin: string;
+            role: string;
+            content: Record<string, unknown>[];
+        }[];
+        systemPrompt?: string | undefined;
+        model?: {
+            id: string;
+            provider: string;
+        } | undefined;
+    }>, {
+        schema: 1;
+        coverage: {
+            status: "unavailable" | "complete" | "partial";
+            compacted: boolean;
+            omissions: string[];
+            providerEquivalent: false;
+        };
+        sessionId: string | null;
+        phase: "start" | "request" | "before" | "after" | "finish" | "abort";
+        source: "unavailable" | "session_projection" | "boundary_preview";
+        contextVersion: string;
+        current: Record<string, unknown> | null;
+        messages: {
+            entryId: string | null;
+            origin: string;
+            role: string;
+            content: Record<string, unknown>[];
+        }[];
+        systemPrompt?: string | undefined;
+        model?: {
+            id: string;
+            provider: string;
+        } | undefined;
+    }, {
+        schema: 1;
+        coverage: {
+            status: "unavailable" | "complete" | "partial";
+            compacted: boolean;
+            omissions: string[];
+            providerEquivalent: false;
+        };
+        sessionId: string | null;
+        phase: "start" | "request" | "before" | "after" | "finish" | "abort";
+        source: "unavailable" | "session_projection" | "boundary_preview";
+        contextVersion: string;
+        current: Record<string, unknown> | null;
+        messages: {
+            entryId: string | null;
+            origin: string;
+            role: string;
+            content: Record<string, unknown>[];
+        }[];
+        systemPrompt?: string | undefined;
+        model?: {
+            id: string;
+            provider: string;
+        } | undefined;
+    }>>;
     judgeReplies: z.ZodOptional<z.ZodArray<z.ZodArray<z.ZodObject<{
         value: z.ZodOptional<z.ZodString>;
         probability: z.ZodOptional<z.ZodNumber>;
@@ -566,6 +713,31 @@ export declare const ProgramFixture: z.ZodObject<{
         observedPaths?: string[] | undefined;
     };
     category: "unknown" | "positive" | "negative";
+    sessionContext?: {
+        schema: 1;
+        coverage: {
+            status: "unavailable" | "complete" | "partial";
+            compacted: boolean;
+            omissions: string[];
+            providerEquivalent: false;
+        };
+        sessionId: string | null;
+        phase: "start" | "request" | "before" | "after" | "finish" | "abort";
+        source: "unavailable" | "session_projection" | "boundary_preview";
+        contextVersion: string;
+        current: Record<string, unknown> | null;
+        messages: {
+            entryId: string | null;
+            origin: string;
+            role: string;
+            content: Record<string, unknown>[];
+        }[];
+        systemPrompt?: string | undefined;
+        model?: {
+            id: string;
+            provider: string;
+        } | undefined;
+    } | undefined;
     judgeReplies?: {
         value?: string | undefined;
         probability?: number | undefined;
@@ -635,6 +807,31 @@ export declare const ProgramFixture: z.ZodObject<{
         observedPaths?: string[] | undefined;
     };
     category: "unknown" | "positive" | "negative";
+    sessionContext?: {
+        schema: 1;
+        coverage: {
+            status: "unavailable" | "complete" | "partial";
+            compacted: boolean;
+            omissions: string[];
+            providerEquivalent: false;
+        };
+        sessionId: string | null;
+        phase: "start" | "request" | "before" | "after" | "finish" | "abort";
+        source: "unavailable" | "session_projection" | "boundary_preview";
+        contextVersion: string;
+        current: Record<string, unknown> | null;
+        messages: {
+            entryId: string | null;
+            origin: string;
+            role: string;
+            content: Record<string, unknown>[];
+        }[];
+        systemPrompt?: string | undefined;
+        model?: {
+            id: string;
+            provider: string;
+        } | undefined;
+    } | undefined;
     judgeReplies?: {
         value?: string | undefined;
         probability?: number | undefined;
@@ -658,6 +855,16 @@ export declare const ProgramCandidate: z.ZodEffects<z.ZodObject<{
     code: z.ZodEffects<z.ZodEffects<z.ZodString, string, string>, string, string>;
     publishWorking: z.ZodOptional<z.ZodLiteral<true>>;
     language: z.ZodOptional<z.ZodLiteral<"dml">>;
+    contextAccess: z.ZodOptional<z.ZodObject<{
+        scope: z.ZodLiteral<"branch">;
+        includeSystemPrompt: z.ZodOptional<z.ZodLiteral<true>>;
+    }, "strict", z.ZodTypeAny, {
+        scope: "branch";
+        includeSystemPrompt?: true | undefined;
+    }, {
+        scope: "branch";
+        includeSystemPrompt?: true | undefined;
+    }>>;
     summary: z.ZodEffects<z.ZodEffects<z.ZodString, string, string>, string, string>;
     mode: z.ZodDefault<z.ZodEnum<["observe", "assist", "guard"]>>;
     scope: z.ZodLiteral<"project">;
@@ -915,6 +1122,153 @@ export declare const ProgramCandidate: z.ZodEffects<z.ZodObject<{
                 evidenceIds?: string[] | undefined;
             }[] | undefined;
         }>;
+        sessionContext: z.ZodOptional<z.ZodEffects<z.ZodObject<{
+            schema: z.ZodLiteral<1>;
+            source: z.ZodEnum<["session_projection", "boundary_preview", "unavailable"]>;
+            sessionId: z.ZodNullable<z.ZodString>;
+            contextVersion: z.ZodString;
+            phase: z.ZodEnum<["start", "request", "before", "after", "finish", "abort"]>;
+            current: z.ZodNullable<z.ZodRecord<z.ZodString, z.ZodUnknown>>;
+            messages: z.ZodArray<z.ZodObject<{
+                entryId: z.ZodNullable<z.ZodString>;
+                origin: z.ZodString;
+                role: z.ZodString;
+                content: z.ZodArray<z.ZodRecord<z.ZodString, z.ZodUnknown>, "many">;
+            }, "strict", z.ZodTypeAny, {
+                entryId: string | null;
+                origin: string;
+                role: string;
+                content: Record<string, unknown>[];
+            }, {
+                entryId: string | null;
+                origin: string;
+                role: string;
+                content: Record<string, unknown>[];
+            }>, "many">;
+            systemPrompt: z.ZodOptional<z.ZodString>;
+            model: z.ZodOptional<z.ZodObject<{
+                provider: z.ZodString;
+                id: z.ZodString;
+            }, "strict", z.ZodTypeAny, {
+                id: string;
+                provider: string;
+            }, {
+                id: string;
+                provider: string;
+            }>>;
+            coverage: z.ZodObject<{
+                status: z.ZodEnum<["complete", "partial", "unavailable"]>;
+                compacted: z.ZodBoolean;
+                omissions: z.ZodArray<z.ZodString, "many">;
+                providerEquivalent: z.ZodLiteral<false>;
+            }, "strict", z.ZodTypeAny, {
+                status: "unavailable" | "complete" | "partial";
+                compacted: boolean;
+                omissions: string[];
+                providerEquivalent: false;
+            }, {
+                status: "unavailable" | "complete" | "partial";
+                compacted: boolean;
+                omissions: string[];
+                providerEquivalent: false;
+            }>;
+        }, "strict", z.ZodTypeAny, {
+            schema: 1;
+            coverage: {
+                status: "unavailable" | "complete" | "partial";
+                compacted: boolean;
+                omissions: string[];
+                providerEquivalent: false;
+            };
+            sessionId: string | null;
+            phase: "start" | "request" | "before" | "after" | "finish" | "abort";
+            source: "unavailable" | "session_projection" | "boundary_preview";
+            contextVersion: string;
+            current: Record<string, unknown> | null;
+            messages: {
+                entryId: string | null;
+                origin: string;
+                role: string;
+                content: Record<string, unknown>[];
+            }[];
+            systemPrompt?: string | undefined;
+            model?: {
+                id: string;
+                provider: string;
+            } | undefined;
+        }, {
+            schema: 1;
+            coverage: {
+                status: "unavailable" | "complete" | "partial";
+                compacted: boolean;
+                omissions: string[];
+                providerEquivalent: false;
+            };
+            sessionId: string | null;
+            phase: "start" | "request" | "before" | "after" | "finish" | "abort";
+            source: "unavailable" | "session_projection" | "boundary_preview";
+            contextVersion: string;
+            current: Record<string, unknown> | null;
+            messages: {
+                entryId: string | null;
+                origin: string;
+                role: string;
+                content: Record<string, unknown>[];
+            }[];
+            systemPrompt?: string | undefined;
+            model?: {
+                id: string;
+                provider: string;
+            } | undefined;
+        }>, {
+            schema: 1;
+            coverage: {
+                status: "unavailable" | "complete" | "partial";
+                compacted: boolean;
+                omissions: string[];
+                providerEquivalent: false;
+            };
+            sessionId: string | null;
+            phase: "start" | "request" | "before" | "after" | "finish" | "abort";
+            source: "unavailable" | "session_projection" | "boundary_preview";
+            contextVersion: string;
+            current: Record<string, unknown> | null;
+            messages: {
+                entryId: string | null;
+                origin: string;
+                role: string;
+                content: Record<string, unknown>[];
+            }[];
+            systemPrompt?: string | undefined;
+            model?: {
+                id: string;
+                provider: string;
+            } | undefined;
+        }, {
+            schema: 1;
+            coverage: {
+                status: "unavailable" | "complete" | "partial";
+                compacted: boolean;
+                omissions: string[];
+                providerEquivalent: false;
+            };
+            sessionId: string | null;
+            phase: "start" | "request" | "before" | "after" | "finish" | "abort";
+            source: "unavailable" | "session_projection" | "boundary_preview";
+            contextVersion: string;
+            current: Record<string, unknown> | null;
+            messages: {
+                entryId: string | null;
+                origin: string;
+                role: string;
+                content: Record<string, unknown>[];
+            }[];
+            systemPrompt?: string | undefined;
+            model?: {
+                id: string;
+                provider: string;
+            } | undefined;
+        }>>;
         judgeReplies: z.ZodOptional<z.ZodArray<z.ZodArray<z.ZodObject<{
             value: z.ZodOptional<z.ZodString>;
             probability: z.ZodOptional<z.ZodNumber>;
@@ -1012,6 +1366,31 @@ export declare const ProgramCandidate: z.ZodEffects<z.ZodObject<{
             observedPaths?: string[] | undefined;
         };
         category: "unknown" | "positive" | "negative";
+        sessionContext?: {
+            schema: 1;
+            coverage: {
+                status: "unavailable" | "complete" | "partial";
+                compacted: boolean;
+                omissions: string[];
+                providerEquivalent: false;
+            };
+            sessionId: string | null;
+            phase: "start" | "request" | "before" | "after" | "finish" | "abort";
+            source: "unavailable" | "session_projection" | "boundary_preview";
+            contextVersion: string;
+            current: Record<string, unknown> | null;
+            messages: {
+                entryId: string | null;
+                origin: string;
+                role: string;
+                content: Record<string, unknown>[];
+            }[];
+            systemPrompt?: string | undefined;
+            model?: {
+                id: string;
+                provider: string;
+            } | undefined;
+        } | undefined;
         judgeReplies?: {
             value?: string | undefined;
             probability?: number | undefined;
@@ -1081,6 +1460,31 @@ export declare const ProgramCandidate: z.ZodEffects<z.ZodObject<{
             observedPaths?: string[] | undefined;
         };
         category: "unknown" | "positive" | "negative";
+        sessionContext?: {
+            schema: 1;
+            coverage: {
+                status: "unavailable" | "complete" | "partial";
+                compacted: boolean;
+                omissions: string[];
+                providerEquivalent: false;
+            };
+            sessionId: string | null;
+            phase: "start" | "request" | "before" | "after" | "finish" | "abort";
+            source: "unavailable" | "session_projection" | "boundary_preview";
+            contextVersion: string;
+            current: Record<string, unknown> | null;
+            messages: {
+                entryId: string | null;
+                origin: string;
+                role: string;
+                content: Record<string, unknown>[];
+            }[];
+            systemPrompt?: string | undefined;
+            model?: {
+                id: string;
+                provider: string;
+            } | undefined;
+        } | undefined;
         judgeReplies?: {
             value?: string | undefined;
             probability?: number | undefined;
@@ -1112,12 +1516,12 @@ export declare const ProgramCandidate: z.ZodEffects<z.ZodObject<{
     })[];
     mode: "observe" | "assist" | "guard";
     schema: 1;
+    scope: "project";
     contract: "rules.event.v1";
     baseRevision: string | null;
     baseLegacyRevision: string | null;
     expectedWorkingDigest: string | null;
     summary: string;
-    scope: "project";
     limitations: string[];
     capabilities: never[];
     fixtures: {
@@ -1177,6 +1581,31 @@ export declare const ProgramCandidate: z.ZodEffects<z.ZodObject<{
             observedPaths?: string[] | undefined;
         };
         category: "unknown" | "positive" | "negative";
+        sessionContext?: {
+            schema: 1;
+            coverage: {
+                status: "unavailable" | "complete" | "partial";
+                compacted: boolean;
+                omissions: string[];
+                providerEquivalent: false;
+            };
+            sessionId: string | null;
+            phase: "start" | "request" | "before" | "after" | "finish" | "abort";
+            source: "unavailable" | "session_projection" | "boundary_preview";
+            contextVersion: string;
+            current: Record<string, unknown> | null;
+            messages: {
+                entryId: string | null;
+                origin: string;
+                role: string;
+                content: Record<string, unknown>[];
+            }[];
+            systemPrompt?: string | undefined;
+            model?: {
+                id: string;
+                provider: string;
+            } | undefined;
+        } | undefined;
         judgeReplies?: {
             value?: string | undefined;
             probability?: number | undefined;
@@ -1193,6 +1622,10 @@ export declare const ProgramCandidate: z.ZodEffects<z.ZodObject<{
     retiredFixtures: string[];
     publishWorking?: true | undefined;
     language?: "dml" | undefined;
+    contextAccess?: {
+        scope: "branch";
+        includeSystemPrompt?: true | undefined;
+    } | undefined;
 }, {
     code: string;
     sources: ({
@@ -1209,11 +1642,11 @@ export declare const ProgramCandidate: z.ZodEffects<z.ZodObject<{
         kind: "message";
     })[];
     schema: 1;
+    scope: "project";
     contract: "rules.event.v1";
     baseRevision: string | null;
     expectedWorkingDigest: string | null;
     summary: string;
-    scope: "project";
     limitations: string[];
     capabilities: never[];
     fixtures: {
@@ -1273,6 +1706,31 @@ export declare const ProgramCandidate: z.ZodEffects<z.ZodObject<{
             observedPaths?: string[] | undefined;
         };
         category: "unknown" | "positive" | "negative";
+        sessionContext?: {
+            schema: 1;
+            coverage: {
+                status: "unavailable" | "complete" | "partial";
+                compacted: boolean;
+                omissions: string[];
+                providerEquivalent: false;
+            };
+            sessionId: string | null;
+            phase: "start" | "request" | "before" | "after" | "finish" | "abort";
+            source: "unavailable" | "session_projection" | "boundary_preview";
+            contextVersion: string;
+            current: Record<string, unknown> | null;
+            messages: {
+                entryId: string | null;
+                origin: string;
+                role: string;
+                content: Record<string, unknown>[];
+            }[];
+            systemPrompt?: string | undefined;
+            model?: {
+                id: string;
+                provider: string;
+            } | undefined;
+        } | undefined;
         judgeReplies?: {
             value?: string | undefined;
             probability?: number | undefined;
@@ -1290,6 +1748,10 @@ export declare const ProgramCandidate: z.ZodEffects<z.ZodObject<{
     baseLegacyRevision?: string | null | undefined;
     publishWorking?: true | undefined;
     language?: "dml" | undefined;
+    contextAccess?: {
+        scope: "branch";
+        includeSystemPrompt?: true | undefined;
+    } | undefined;
     retiredFixtures?: string[] | undefined;
 }>, {
     code: string;
@@ -1308,12 +1770,12 @@ export declare const ProgramCandidate: z.ZodEffects<z.ZodObject<{
     })[];
     mode: "observe" | "assist" | "guard";
     schema: 1;
+    scope: "project";
     contract: "rules.event.v1";
     baseRevision: string | null;
     baseLegacyRevision: string | null;
     expectedWorkingDigest: string | null;
     summary: string;
-    scope: "project";
     limitations: string[];
     capabilities: never[];
     fixtures: {
@@ -1373,6 +1835,31 @@ export declare const ProgramCandidate: z.ZodEffects<z.ZodObject<{
             observedPaths?: string[] | undefined;
         };
         category: "unknown" | "positive" | "negative";
+        sessionContext?: {
+            schema: 1;
+            coverage: {
+                status: "unavailable" | "complete" | "partial";
+                compacted: boolean;
+                omissions: string[];
+                providerEquivalent: false;
+            };
+            sessionId: string | null;
+            phase: "start" | "request" | "before" | "after" | "finish" | "abort";
+            source: "unavailable" | "session_projection" | "boundary_preview";
+            contextVersion: string;
+            current: Record<string, unknown> | null;
+            messages: {
+                entryId: string | null;
+                origin: string;
+                role: string;
+                content: Record<string, unknown>[];
+            }[];
+            systemPrompt?: string | undefined;
+            model?: {
+                id: string;
+                provider: string;
+            } | undefined;
+        } | undefined;
         judgeReplies?: {
             value?: string | undefined;
             probability?: number | undefined;
@@ -1389,6 +1876,10 @@ export declare const ProgramCandidate: z.ZodEffects<z.ZodObject<{
     retiredFixtures: string[];
     publishWorking?: true | undefined;
     language?: "dml" | undefined;
+    contextAccess?: {
+        scope: "branch";
+        includeSystemPrompt?: true | undefined;
+    } | undefined;
 }, {
     code: string;
     sources: ({
@@ -1405,11 +1896,11 @@ export declare const ProgramCandidate: z.ZodEffects<z.ZodObject<{
         kind: "message";
     })[];
     schema: 1;
+    scope: "project";
     contract: "rules.event.v1";
     baseRevision: string | null;
     expectedWorkingDigest: string | null;
     summary: string;
-    scope: "project";
     limitations: string[];
     capabilities: never[];
     fixtures: {
@@ -1469,6 +1960,31 @@ export declare const ProgramCandidate: z.ZodEffects<z.ZodObject<{
             observedPaths?: string[] | undefined;
         };
         category: "unknown" | "positive" | "negative";
+        sessionContext?: {
+            schema: 1;
+            coverage: {
+                status: "unavailable" | "complete" | "partial";
+                compacted: boolean;
+                omissions: string[];
+                providerEquivalent: false;
+            };
+            sessionId: string | null;
+            phase: "start" | "request" | "before" | "after" | "finish" | "abort";
+            source: "unavailable" | "session_projection" | "boundary_preview";
+            contextVersion: string;
+            current: Record<string, unknown> | null;
+            messages: {
+                entryId: string | null;
+                origin: string;
+                role: string;
+                content: Record<string, unknown>[];
+            }[];
+            systemPrompt?: string | undefined;
+            model?: {
+                id: string;
+                provider: string;
+            } | undefined;
+        } | undefined;
         judgeReplies?: {
             value?: string | undefined;
             probability?: number | undefined;
@@ -1486,6 +2002,10 @@ export declare const ProgramCandidate: z.ZodEffects<z.ZodObject<{
     baseLegacyRevision?: string | null | undefined;
     publishWorking?: true | undefined;
     language?: "dml" | undefined;
+    contextAccess?: {
+        scope: "branch";
+        includeSystemPrompt?: true | undefined;
+    } | undefined;
     retiredFixtures?: string[] | undefined;
 }>;
 export type ProgramCandidate = z.infer<typeof ProgramCandidate>;

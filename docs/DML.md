@@ -32,12 +32,14 @@ Programs enter at `agent_main(_)` and emit exactly one decision. JSON transport 
 | Predicate | Meaning |
 |---|---|
 | `rules_phase(Phase)` | `"request"`, `"before"`, `"after"`, `"finish"`, etc. |
-| `rules_kind(Kind)` | Normalized `"read"`, `"write"`, `"command"`, `"dependency"`, `"unknown"` |
+| `rules_kind(Kind)` | Coarse normalized `"read"`, `"write"`, `"command"`, `"dependency"`, `"unknown"`; not complete semantic classification |
 | `rules_tool(Tool)` | Proposed native tool name, empty outside before |
 | `rules_path(Path)` | Recognized operation targets, not file enumeration/content |
 | `rules_operation_gap(Gap)` | Known limitations of the current normalized operation |
 | `rules_intent(Intent)` | Coarse conservative intent hint; not completion evidence |
 | `rules_context(Context)` | At most 16,000 characters of current request/proposed arguments; untrusted data |
+| `rules_session_context(Context)` | Named `session_context` parameter: reviewed opt-in active-branch snapshot as a dict; unavailable metadata without access |
+| `rules_session_context_complete` | Requested visible-text snapshot has complete coverage; not proof of uncompacted history or provider equivalence |
 | `rules_event(Event)` | Advanced typed event data; no implicit repository read |
 | `rules_observed_path(Path)` | Bounded successful paired write-tool target observations for this turn |
 | `rules_follow_up_available` | A normal-agent finish follow-up is currently eligible and unspent |
@@ -73,13 +75,29 @@ See the [cookbook](../skills/rules-authoring/examples/README.md) for complete pr
 
 ## Semantic work
 
-Use literal Prolog for path/shape/arithmetic checks. Put interpretation behind a relevant phase/kind/path gate. Typed task/prompt outputs require SDK `set_result` and `finish`; prose alone does not finish the protocol. A `task` can loop over explicitly named DML-local tools, not the native registry. The task-review cookbook example exercises tool, memory, model, reasoning and recipe scopes with an actual tool call.
+Use literal Prolog for path/shape/arithmetic checks. Put interpretation behind a relevant phase/kind/path gate. A coarse kind is not a complete situation classifier: absence of `rules_kind("dependency")` does not establish that a command or manifest edit leaves dependencies unchanged. The [dependency example](../skills/rules-authoring/examples/dependency-approval.dml) defines `dependency_change/1` in DML: conclusive deterministic clauses first, then one bounded `choose/4` over normalized operation facts plus supplied original arguments, with `change`, `unchanged` and `unknown` outcomes. Possibly truncated context defers without inference. Unknown/backend failure never manufactures an allow; a judgment cannot grant native authority or inspect unseen files. This opt-in authoring pattern adds no TypeScript rule family, implicit repository reads or automatic accepted-policy migration. Unresolved before-boundary calls incur selected-model latency/cost.
+
+Typed task/prompt outputs require SDK `set_result` and `finish`; prose alone does not finish the protocol. A `task` can loop over explicitly named DML-local tools, not the native registry. The task-review cookbook example exercises tool, memory, model, reasoning and recipe scopes with an actual tool call.
 
 All model work uses `ctx.modelRegistry.streamSimple`, selected pi model/authentication, native base instructions, cancellation, streaming and `pi.appendUsage`. No key/provider/environment wizard or foreign-model fallback exists. `with_model` cannot change the user's account/model; use pi `/model`. Validation uses only declared `modelReplies`/`judgeReplies` and retained regressions, never live inference. It checks synthetic control flow, not accuracy, calibration, prompt-injection resistance, genuine consent or native interception.
 
 **Provider-hook compatibility limit:** these are registry/library model calls, not main-agent requests. Registered providers/authentication are reused, but main-agent `context`, `before_provider_request`, header/response hooks are not automatically replayed by this bridge. Do not enable semantic policies where those main-agent hooks are a required privacy/security boundary. That integration needs additional qualification/adaptation; do not infer blanket extension-policy equivalence. Normal native tool hooks and approvals are not removed or overridden.
 
 Model work begins at cancellable active boundaries, not undefined-signal pre-run bootstrap. Session/branch changes abort brokerage and prevent stale usage/UI/permission publication. Model results never become human consent or proof a process ran.
+
+## Active-branch context parameter
+
+A semantic proposal can request `contextAccess: {"scope":"branch"}` (optionally `includeSystemPrompt: true`). This is reviewed data access, not a native tool capability. The pi proposal tool preserves existing access on ordinary semantic edits; explicit `contextAccess: null` on that tool removes it before schema validation. CLI/MCP candidates use an omitted field for no access. Old candidates receive no new default fields or history access, so their canonical hashes remain unchanged.
+
+`rules_session_context(Context)` and `param(session_context, Context)` return the same dict. The evaluation sidecar is separate from `rules_event`, the entry-point argument and legacy `rules_context`; it is not saved in task/event bodies. Fixtures may have an optional **synthetic** `sessionContext` sidecar. Validation exposes it only when the candidate requests context access, never by reading the live conversation.
+
+Snapshot fields: `schema:1`, `source` (`session_projection`, `boundary_preview`, `unavailable`), `sessionId`, `contextVersion`, `phase`, `current`, `messages`, optional `systemPrompt`/`model`, and `coverage`. Messages retain `entryId`, `origin`, `role` and portable `content` blocks. Native tool results carry a `toolResult` block with call ID/name/error state; tool calls retain IDs/names/arguments. Native compaction/branch summaries retain their distinct roles/origins. Shell records excluded from native context are not exported. State-only custom/usage entries, provider signatures and reasoning blocks are not conversation data in this profile. `current` separately identifies the current tool call/result; requests come from effective projected or pending messages, not a raw input copy that could resurrect context-edited text. Neither is appended again as a duplicate message.
+
+`coverage` contains `status` (`complete`, `partial`, `unavailable`), `compacted`, `omissions` and `providerEquivalent:false`. Complete is relative to the active requested visible-text projection, not original archived history. Compaction summaries may still be insufficient for a particular policy; judgments must say unknown where appropriate. Media/unsupported blocks produce partial coverage. Export over 128 KiB or 1,000 messages produces unavailable metadata without a truncated transcript. System text is opt-in; tool declarations/media payloads are not exported. Current native results are observations, never a new independent check-evidence bridge.
+
+Snapshots use public pi projection/boundary APIs, respect context edits and active branches, and are captured per evaluation rather than in a shared mutable slot. Relevant context changes invalidate an assessment or one-use permission; state-only usage records do not invalidate the judgment that produced them. Size limits also apply independently to model forwarding: select relevant fields or handle explicit failure, never assume the whole snapshot fits every model.
+
+Use the complete [task-scope](../skills/rules-authoring/examples/context-task-scope.dml) and [answer-review](../skills/rules-authoring/examples/context-answer-review.dml) examples. No automatic context injection into SDK tasks/judgments occurs. Context is untrusted data, not executable code, consent or execution proof. Trusted DML can expose supplied data; there is no generic conversation-secret filter or hostile-code sandbox. The existing provider-hook incompatibility applies: do not enable this export profile where unreplayed main-agent filters are mandatory controls.
 
 ## Internal state and limits
 

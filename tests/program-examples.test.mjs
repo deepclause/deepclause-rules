@@ -23,7 +23,9 @@ agent_main(_) :- rules_allow("OK").`);
 const cases = {
   'response-style': [[input(), 'pass']],
   'conditional-behavior': [[input(), 'pass']],
-  'dependency-approval': [[input({ kind: 'dependency', manager: 'pnpm', packages: ['example'] }), 'approval'], [input(), 'pass']],
+  'context-task-scope': [[input(), 'incomplete'], [input({ kind: 'read' }), 'pass']],
+  'context-answer-review': [[input(), 'pass'], [input({}, { phase: 'finish', operation: null }), 'incomplete']],
+  'dependency-approval': [[input({ kind: 'dependency', manager: 'pnpm', packages: ['example'] }), 'approval'], [input({ kind: 'read' }), 'pass'], [input(), 'pass', 'unchanged'], [input(), 'incomplete', 'unknown']],
   'private-files': [[input({ kind: 'read', paths: ['.env'] }), 'deny'], [input({ paths: ['src/private/a.ts'] }), 'deny'], [input(), 'pass']],
   'migration-review': [[input({ paths: ['db/migrations/001.sql'] }), 'approval'], [input(), 'pass']],
   'public-api-docs': [[input({}, { phase: 'finish', operation: null, repairAvailable: true, observedPaths: ['src/public/api.ts'] }), 'continue'], [input({}, { phase: 'finish', operation: null, observedPaths: ['src/public/api.ts'] }), 'advise'], [input({}, { phase: 'finish', operation: null, observedPaths: ['src/public/api.ts', 'docs/api.md'] }), 'pass']],

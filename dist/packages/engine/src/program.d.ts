@@ -1,4 +1,5 @@
 import { type Event, type Operation, type Decision } from '../../contracts/src/index.js';
+import { SessionContextSnapshot } from '../../contracts/src/session-context.js';
 import { Store, type Task, type StoredResponse } from '../../state/src/index.js';
 import { ProgramRepository } from '../../state/src/program.js';
 import { ProgramEvaluator } from './program-evaluator.js';
@@ -17,6 +18,12 @@ export interface ProgramApproval {
     expiresAt: number;
     approved: boolean;
     consumed: boolean;
+    contextVersion?: string;
+}
+export interface ProgramEvaluationContext {
+    context?: string;
+    sessionContext?: SessionContextSnapshot;
+    isCurrent?: () => boolean;
 }
 export declare class ProgramEngine {
     readonly root: string;
@@ -32,7 +39,7 @@ export declare class ProgramEngine {
     resume(id: string, sessionId: string, host: Event['host']): Task;
     approval(id: string): ProgramApproval;
     approve(id: string): void;
-    authorizeOnce(id: string, taskId: string, callId: string, operation: Operation, sessionId: string, turnId: string): Decision;
+    authorizeOnce(id: string, taskId: string, callId: string, operation: Operation, sessionId: string, turnId: string, contextVersion?: string): Decision;
     private approvalFor;
-    handle(raw: unknown, signal?: AbortSignal): Promise<StoredResponse>;
+    handle(raw: unknown, signal?: AbortSignal, evaluation?: ProgramEvaluationContext): Promise<StoredResponse>;
 }

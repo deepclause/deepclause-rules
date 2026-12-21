@@ -8,6 +8,7 @@ import { ProgramEngine } from '../../../engine/src/program.js';
 import { registerAuthoring } from './authoring.js';
 import { createPiHost } from './model.js';
 import { label, cleanText, receiptNotice, safeCode } from './presentation.js';
+import { captureSessionContext } from './session-context.js';
 export default function rulesExtension(pi, dependencies = {}) {
     const authoring = typeof pi.registerTool === 'function' ? registerAuthoring(pi, { ...dependencies, resume: (args, ctx) => resumeTask(args, ctx) }) : undefined;
     let engine;
@@ -65,12 +66,24 @@ export default function rulesExtension(pi, dependencies = {}) {
             throw new Error('Rules task has not been initialized');
         return { schema: 1, host: 'pi', hostVersion: VERSION, worktreeId: worktreeId(e.root), sessionId: ctx.sessionManager.getSessionId(), taskId: id, turnId, eventId: uid(), ...(callId ? { callId } : {}), phase, payload };
     };
+    const handle = (ctx, phase, payload, callId, id = taskId, current = {}, preview) => {
+        const e = getEngine(ctx), ev = event(ctx, phase, payload, callId, id);
+        if (!(e instanceof ProgramEngine))
+            return e.handle(ev, ctx.signal);
+        const access = e.repository.active()?.candidate.contextAccess, started = generation, capturedTurn = turnId;
+        const sessionContext = access ? captureSessionContext(ctx, access, { phase, current, preview }) : undefined;
+        const base = access && preview ? captureSessionContext(ctx, access, { phase, current }).contextVersion : sessionContext?.contextVersion;
+        return e.handle(ev, ctx.signal, {
+            context: JSON.stringify({ request: pendingRequest, ...(typeof current.tool === 'string' ? { tool: current.tool, arguments: current.arguments } : {}) }),
+            ...(sessionContext ? { sessionContext, isCurrent: () => started === generation && capturedTurn === turnId && captureSessionContext(ctx, access, { phase, current }).contextVersion === base && (!preview || captureSessionContext(ctx, access, { phase, current, preview }).contextVersion === sessionContext.contextVersion) } : {}),
+        });
+    };
     const begin = async (ctx) => {
         const e = getEngine(ctx);
         const current = !taskId && !branchChanged ? e.store.current(ctx.sessionManager.getSessionId(), 'pi') : undefined;
         const id = taskId ?? current?.id ?? uid();
         const started = generation;
-        const response = await e.handle(event(ctx, 'request', { intent: pendingIntent }, undefined, id), ctx.signal);
+        const response = await handle(ctx, 'request', { intent: pendingIntent }, undefined, id);
         if (started !== generation)
             throw new Error('Rules session changed during initialization');
         taskId = id;
@@ -156,8 +169,6 @@ export default function rulesExtension(pi, dependencies = {}) {
             if (authoring?.get(ctx).active()?.candidate.language !== 'dml')
                 await begin(ctx);
             const currentEngine = getEngine(ctx);
-            if (currentEngine instanceof ProgramEngine)
-                currentEngine.setContext(JSON.stringify({ request: pendingRequest }));
             const policy = currentEngine instanceof ProgramEngine ? undefined : currentEngine.store.activePolicy();
             const guidance = policy?.rules.filter(r => r.mode !== 'observe' && r.template === 'guidance.v1' && r.paths.includes('**')).map(r => r.template === 'guidance.v1' ? `${r.id}: ${r.guidance}` : '').join('\n') ?? '';
             if (guidance || teaching)
@@ -191,11 +202,10 @@ export default function rulesExtension(pi, dependencies = {}) {
             if (!checking(ctx) || (authoring && !authoring.get(ctx).active() && !authoring.get(ctx).store.get('policy')))
                 return;
             const e = getEngine(ctx);
-            if (e instanceof ProgramEngine)
-                e.setContext(JSON.stringify({ request: pendingRequest, tool: ev.toolName, arguments: ev.input }));
             await ensureTurn(ctx);
             const operation = normalizeOperation(e.root, ev.toolName, ev.input, e instanceof ProgramEngine && e.repository.active()?.candidate.language === 'dml');
-            const response = await e.handle(event(ctx, 'before', { operation }, ev.toolCallId), ctx.signal);
+            const current = { tool: ev.toolName, toolCallId: ev.toolCallId, arguments: ev.input };
+            const response = await handle(ctx, 'before', { operation }, ev.toolCallId, taskId, current);
             if (boundary !== generation)
                 return { block: true, reason: label('Cancelled', 'The session changed; this action was not authorized.') };
             if (response.decision.kind === 'approval' && e instanceof ProgramEngine && ctx.hasUI && ctx.mode === 'tui') {
@@ -214,7 +224,9 @@ export default function rulesExtension(pi, dependencies = {}) {
                         ctx.ui.notify('[DeepClause] Proposed action\nTool: ' + cleanText(operation.tool, 200) + '\n' + safeCode(JSON.stringify(ev.input, null, 2)) + '\nThis view is not permission. Keep blocked if the complete action cannot be reviewed.', 'info');
                 } while (choice === 'View action');
                 if (choice === 'Allow once' && id && taskId) {
-                    e.authorizeOnce(id, taskId, ev.toolCallId, normalizeOperation(e.root, ev.toolName, ev.input, e.repository.active()?.candidate.language === 'dml'), ctx.sessionManager.getSessionId(), turnId);
+                    const access = e.repository.active()?.candidate.contextAccess;
+                    const contextVersion = access ? captureSessionContext(ctx, access, { phase: 'before', current }).contextVersion : undefined;
+                    e.authorizeOnce(id, taskId, ev.toolCallId, normalizeOperation(e.root, ev.toolName, ev.input, e.repository.active()?.candidate.language === 'dml'), ctx.sessionManager.getSessionId(), turnId, contextVersion);
                     return;
                 }
                 if (id)
@@ -249,7 +261,7 @@ export default function rulesExtension(pi, dependencies = {}) {
                 return;
             const result = ev.structuredContent;
             const code = typeof result?.exit_code === 'number' && Number.isSafeInteger(result.exit_code) ? result.exit_code : null;
-            const response = await engine.handle(event(ctx, 'after', { failed: ev.isError, exitCode: code, cancelled: ctx.signal?.aborted ?? false }, ev.toolCallId), ctx.signal);
+            const response = await handle(ctx, 'after', { failed: ev.isError, exitCode: code, cancelled: ctx.signal?.aborted ?? false }, ev.toolCallId, taskId, { tool: ev.toolName, toolCallId: ev.toolCallId, arguments: ev.input, result: { content: ev.content, isError: ev.isError } });
             if (started === generation && ['advise', 'incomplete'].includes(response.decision.kind)) {
                 lastAdvice = label('Note', response.decision.reason);
                 pi.sendMessage({ customType: 'dc-rules-guidance', content: lastAdvice, display: false }, { triggerTurn: false });
@@ -272,10 +284,8 @@ export default function rulesExtension(pi, dependencies = {}) {
                 lastReceipt = undefined;
                 return;
             }
-            if (engine instanceof ProgramEngine && !taskId)
-                engine.setContext(JSON.stringify({ request: pendingRequest }));
             await ensureTurn(ctx);
-            const result = await engine.handle(event(ctx, 'finish', { cancelled: ctx.signal?.aborted ?? false, stopHookActive: false }), ctx.signal);
+            const result = await handle(ctx, 'finish', { cancelled: ctx.signal?.aborted ?? false, stopHookActive: false }, undefined, taskId, {}, ev.context);
             if (started !== generation)
                 return;
             lastReceipt = result.receipt;

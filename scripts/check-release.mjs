@@ -40,9 +40,9 @@ for (const path of markdown) {
     links++;
   }
 }
-assert.equal(collect('skills/rules-authoring/examples').filter(p => p.endsWith('.dml')).length, 12);
+assert.equal(collect('skills/rules-authoring/examples').filter(p => p.endsWith('.dml')).length, 14);
 assert.ok(!pkg.files.some(p => /(?:^\.pi|live-results|\.json$|node_modules)/.test(p)), 'Local records are not package files');
 const readme = readFileSync('README.md', 'utf8');
 assert.match(readme, /Claude Code and Codex integrations are TODO/);
 const publishingBlocked = readme.includes('github.com/OWNER/');
-console.log(JSON.stringify({ passed: true, version: pkg.version, markdownFiles: markdown.length, localLinks: links, codeFences: fences, cookbookPrograms: 12, gitRuntimePresent: true, publishingBlocked, limitation: 'Manifest/docs audit only; no real-model, human or native enforcement qualification' }, null, 2));
+console.log(JSON.stringify({ passed: true, version: pkg.version, markdownFiles: markdown.length, localLinks: links, codeFences: fences, cookbookPrograms: 14, gitRuntimePresent: true, publishingBlocked, limitation: 'Manifest/docs audit only; no real-model, human or native enforcement qualification' }, null, 2));

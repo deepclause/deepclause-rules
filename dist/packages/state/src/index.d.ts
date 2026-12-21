@@ -32,6 +32,7 @@ export interface ApprovalRequest {
 export interface StoredResponse {
     decision: Decision;
     receipt?: Receipt;
+    contextVersion?: string;
 }
 export declare class Store {
     readonly path: string;
