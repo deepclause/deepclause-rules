@@ -18,6 +18,18 @@ It uses **your selected pi model and existing authentication**. No separate mode
 
 Guidance, operation gates and follow-ups are different mechanisms. None is an OS sandbox or independent proof that tests passed.
 
+## Relationship to the DeepClause SDK
+
+DeepClause Rules is built on the **[DeepClause SDK](https://github.com/deepclause/deepclause-sdk)**, the reusable runtime for DML (DeepClause's Prolog-based language). It uses the published [`deepclause-sdk`](https://www.npmjs.com/package/deepclause-sdk) package, currently pinned to **0.7.2**—not a separate implementation of the language.
+
+The responsibilities are split:
+
+- **The SDK executes DML:** predicates, backtracking, constraints, semantic judgments and bounded agent tasks/loops.
+- **Rules makes DML a reviewed policy layer for pi:** it supplies the `rules_*` helpers and bounded observations/context, validates proposals, manages confirmation and accepted history, and maps policy decisions to supported tool gates and follow-ups.
+- **pi remains the host:** it supplies the selected model, existing authentication, session, UI, cancellation and usage accounting. Native tool permissions and other extensions remain authoritative.
+
+You do not need to install or configure the SDK separately; pi installs it as a runtime dependency of Rules. pi authors DML directly, and Rules does **not** invoke the SDK's compiler APIs. SDK capabilities do not automatically become host permissions: Rules exposes only its documented runtime profile, not pi's full tool registry or an OS sandbox. For the available language features and host restrictions, see [the DML reference](docs/DML.md).
+
 ## Install and use
 
 Install from [the GitHub repository](https://github.com/deepclause/deepclause-rules):
