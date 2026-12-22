@@ -1,19 +1,17 @@
-# DeepClause Rules for pi
+# DeepClause Rules - Prolog-based Policy Layer for the pi coding agent
 
-**Teach your coding agent a rule once. Review the DML. Keep using it.**
-
-DeepClause Rules turns durable project instructions into readable, executable DML policies for [pi](https://pi.dev). It can guide the agent's behavior, block covered operations, ask for permission, and request a bounded follow-up when work needs attention.
+DeepClause Rules turns durable project instructions into readable, executable DML (a Prolog dialect) policies for [pi](https://pi.dev). It can guide the agent's behavior, block covered operations, ask for permission, and request a follow-up when work needs attention. Once the extension is loaded, just talk to your agent and explain your rules and instructions, which will then be "compiled" into executable DML Code. DML is a Prolog-based DSL extended with LLM- and Judgement-Model (Jev etc.) based primitives. This allows all generated rules to be implemented using a mix of plain old deterministic and also LLM-driven code (e.g you can check for certain strings in tool calls, but also let a sub agent or Jev-like model validate it). For more background please visit the parent project: [DeepClause SDK](https://github.com/deepclause/deepclause-sdk).
 
 It uses **your selected pi model and existing authentication**. No separate model account, API key, Markdown compiler or rule-setup questionnaire.
 
-**Status:** first `0.1.0-alpha.1` development candidate, targeting pi **1.10.0**. Automated SDK tests use synthetic model replies; genuine human/model end-to-end qualification is still outstanding. **Claude Code and Codex integrations are TODO**, not supported release targets.
+**Status:** first `0.1.0-alpha.1` development candidate, targeting pi **1.10.0**. Automated SDK tests use synthetic model replies; genuine human/model end-to-end qualification is still outstanding. **Claude Code and Codex integrations are TODO**, not supported release targets. Looking for feedback and early adopters.
 
 ## What it helps with
 
 - **Protect files:** prevent recognized direct edits to generated or private paths.
 - **Review risky actions:** ask before dependency additions, migrations or broad edits.
 - **Build good habits:** “Always explain trade-offs,” “Never invent test results,” or “When changing an API, update its docs.”
-- **Assess meaning:** use judgments or bounded DML agent tasks to review supplied proposed-edit context.
+- **Assess meaning:** use judgments or agent tasks to review supplied proposed-edit context.
 - **Follow through:** ask the normal pi agent for one eligible follow-up, rather than silently calling incomplete work finished.
 
 Guidance, operation gates and follow-ups are different mechanisms. None is an OS sandbox or independent proof that tests passed.
