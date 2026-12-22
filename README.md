@@ -2,6 +2,8 @@
 
 DeepClause Rules turns durable project instructions into readable, executable DML (a Prolog dialect) policies for [pi](https://pi.dev). It can guide the agent's behavior, block covered operations, ask for permission, and request a follow-up when work needs attention. Once the extension is loaded, just talk to your agent and explain your rules and instructions, which will then be "compiled" into executable DML Code. DML is a Prolog-based DSL extended with LLM- and Judgement-Model (Jev etc.) based primitives. This allows all generated rules to be implemented using a mix of plain old deterministic and also LLM-driven code (e.g you can check for certain strings in tool calls, but also let a sub agent or Jev-like model validate it). For more background please visit the parent project: [DeepClause SDK](https://github.com/deepclause/deepclause-sdk).
 
+![CodeExample](docs/dml_screenshot.png)
+
 It uses **your selected pi model and existing authentication**. No separate model account, API key, Markdown compiler or rule-setup questionnaire.
 
 **Status:** first `0.1.0-alpha.1` development candidate, targeting pi **1.10.0**. Automated SDK tests use synthetic model replies; genuine human/model end-to-end qualification is still outstanding. **Claude Code and Codex integrations are TODO**, not supported release targets. Looking for feedback and early adopters.
